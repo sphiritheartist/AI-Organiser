@@ -9,6 +9,7 @@ import database as db
 from dashboard import render_dashboard
 from ai_handler import ActionItem, ExtractionError, NoteExtraction, parse_notes
 from sample_preview import SAMPLES, load_sample
+from task_tracker import render_tracker
 
 st.set_page_config(page_title="AI Organiser", page_icon="🗂️", layout="wide")
 db.init_db()
@@ -87,44 +88,7 @@ with capture:
             st.rerun()
 
 with tracker:
-    st.subheader("Action items")
-    tasks = db.list_tasks()
-    col1, col2 = st.columns(2)
-    status = col1.selectbox("Status", ["All", "Open", "Due", "Completed"])
-    priority_filter = col2.selectbox("Priority", ["All", "high", "medium", "low"])
-    today = date.today().isoformat()
-    visible = [
-        t for t in tasks
-        if (priority_filter == "All" or t["priority"] == priority_filter)
-        and (status == "All"
-             or status == "Open" and not t["completed"]
-             or status == "Completed" and t["completed"]
-             or status == "Due" and not t["completed"] and t["due_date"] and t["due_date"] <= today)
-    ]
-    if not visible:
-        st.info("No matching tasks yet.")
-    for task in visible:
-        with st.expander(f"{'✓ ' if task['completed'] else ''}{task['title']} · {task['priority']}"):
-            st.caption(f"Project: {task['project'] or 'Unassigned'}")
-            with st.form(f"task_{task['id']}"):
-                title = st.text_input("Task", task["title"])
-                owner = st.text_input("Owner", task["owner"] or "")
-                due = st.date_input("Due date", date.fromisoformat(task["due_date"]) if task["due_date"] else None)
-                priority = st.selectbox("Priority", ["low", "medium", "high"],
-                                        index=["low", "medium", "high"].index(task["priority"]))
-                completed = st.checkbox("Completed", bool(task["completed"]))
-                update = st.form_submit_button("Update task")
-            if update:
-                if not title.strip():
-                    st.error("Task title cannot be blank.")
-                else:
-                    db.update_task(task["id"], title.strip(), owner.strip() or None,
-                                   due.isoformat() if due else None, priority, completed)
-                    st.rerun()
-            confirm = st.checkbox("Confirm deletion", key=f"delete_confirm_{task['id']}")
-            if st.button("Delete task", key=f"delete_{task['id']}", disabled=not confirm):
-                db.delete_task(task["id"])
-                st.rerun()
+    render_tracker()
 
 with planner:
     st.subheader("Daily plan")
