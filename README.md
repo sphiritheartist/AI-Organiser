@@ -2,6 +2,10 @@
 
 A small Streamlit app that turns rough notes into a summary and reviewable action items. Saved tasks stay available across notes and app restarts. A dashboard, searchable history and daily plan help keep work organised.
 
+## Portfolio demo
+
+Watch the [captioned walkthrough](docs/ai-organiser-demo.mp4) or read the [demo script and interview talking points](docs/portfolio.md). The video uses screenshots of fictional sample data and has no spoken audio.
+
 ## Screenshots
 
 ### Dashboard
@@ -34,6 +38,8 @@ dashboard.py           Task counts and attention list
 task_tracker.py        Task filters, editing and CSV export
 note_search.py         Note search and project filtering
 evaluate_samples.py    Live model evaluation on bundled samples
+evaluate_real_world.py Live evaluation on labelled messy notes
+evaluation/            Additional labelled examples
 tests/                 Automated tests
 sample_preview.py       Prepared examples for offline demonstrations
 sample_notes_1.txt      Team meeting
@@ -105,6 +111,21 @@ GitHub Actions runs the test suite on pushes and pull requests. To evaluate a ru
 ~~~
 
 The evaluator reports keyword-based precision, recall and F1 alongside owner and date checks. Results can vary between runs and the small sample set is not a comprehensive accuracy benchmark. Use `--help` for options, including an optional minimum F1 threshold.
+
+For additional messy-note cases, run
+
+~~~powershell
+.\.venv\Scripts\python.exe evaluate_real_world.py
+~~~
+
+One Qwen3 4B run matched the expected action titles and dates on all four cases, with one owner mismatch across six actions. This small, keyword-based check cannot establish general accuracy.
+
+The demo can be rebuilt from the committed screenshots with
+
+~~~powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-demo.txt
+.\.venv\Scripts\python.exe tools/build_demo.py
+~~~
 
 ## Where AI Got It Wrong
 
