@@ -15,7 +15,7 @@ from task_tracker import render_tracker
 st.set_page_config(page_title="AI Organiser", page_icon="🗂️", layout="wide")
 db.init_db()
 st.title("AI Organiser")
-st.caption("Turn rough notes into a reviewed, persistent action plan.")
+st.caption("Notes → reviewed actions → daily plan")
 if st.session_state.pop("saved_notice", False):
     st.success("Note and actions saved.")
 
@@ -28,6 +28,7 @@ with overview:
 
 with capture:
     st.subheader("Capture notes")
+    st.caption("Paste a transcript or rough notes, then review the proposed actions before saving.")
     with st.expander("Try a sample without an API key"):
         sample = st.selectbox("Sample scenario", list(SAMPLES))
         if st.button("Preview sample extraction"):
@@ -54,7 +55,7 @@ with capture:
     if "draft" in st.session_state:
         original, extracted, key = st.session_state["draft"]
         st.subheader("Review extraction")
-        st.caption("Check the summary, owners and dates before saving.")
+        st.caption("Check the summary, owners and dates. Unclear details can be left blank.")
         with st.form(f"review_{key}"):
             summary = st.text_area("Summary", value=extracted.summary)
             project = st.text_input("Project (optional)", value=extracted.project or "")
@@ -122,7 +123,8 @@ with history:
     matches = search_notes(notes, query, project)
     st.caption(f"{len(matches)} of {len(notes)} notes")
     if not matches:
-        st.info("No matching notes." if notes else "Saved notes will appear here.")
+        st.info("No matching notes. Try a different search or project." if notes else
+                "Capture and save a note to start your searchable history.")
     for note in matches:
         with st.expander(f"Note {note['id']} · {note['project'] or 'General'} · {note['created_at']}"):
             st.write(note["summary"])

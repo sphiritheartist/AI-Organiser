@@ -35,6 +35,7 @@ def tasks_csv(tasks):
 
 def render_tracker():
     st.subheader("Action items")
+    st.caption("Filter saved work, export the current view, or select a task to edit it.")
     tasks = db.list_tasks()
     col1, col2, col3 = st.columns(3)
     status = col1.selectbox("Status", ["All", "Open", "Due", "Completed"])
@@ -44,7 +45,7 @@ def render_tracker():
     visible = filter_tasks(tasks, status, priority, project)
     st.caption(f"{len(visible)} of {len(tasks)} tasks")
     if not visible:
-        st.info("No matching tasks yet.")
+        st.info("No tasks match these filters. Change a filter or capture a note to add actions.")
         return
 
     st.dataframe(
@@ -59,6 +60,7 @@ def render_tracker():
     selected = st.selectbox("Edit a task", list(by_id), format_func=lambda i: f"{by_id[i]['title']} · #{i}")
     task = by_id[selected]
     with st.form(f"task_{selected}"):
+        st.caption("Update the selected task below.")
         title = st.text_input("Task", task["title"])
         owner = st.text_input("Owner", task["owner"] or "")
         due = st.date_input("Due date", date.fromisoformat(task["due_date"]) if task["due_date"] else None)

@@ -18,13 +18,14 @@ def task_metrics(tasks, today=None):
 
 def render_dashboard(tasks, notes):
     st.subheader("Overview")
-    st.caption("A snapshot of your saved work.")
+    st.caption("A snapshot of your saved work. Due dates use your local calendar.")
     counts = task_metrics(tasks)
     for column, label, key in zip(
         st.columns(4), ["Open tasks", "Completed", "Overdue", "Due today"],
         ["open", "completed", "overdue", "due_today"],
     ):
-        column.metric(label, counts[key])
+        with column.container(border=True):
+            st.metric(label, counts[key])
 
     today = date.today().isoformat()
     urgent = sorted(
@@ -33,7 +34,7 @@ def render_dashboard(tasks, notes):
     )
     st.markdown("### Needs attention")
     if not urgent:
-        st.info("No open tasks are due today or overdue.")
+        st.info("No open tasks are due today or overdue. Add a due date in Task tracker to schedule work.")
     for task in urgent:
         colour = {"high": "red", "medium": "orange", "low": "green"}[task["priority"]]
         st.markdown(f"**{task['title']}** · :{colour}[{task['priority'].title()}] · "
@@ -43,5 +44,6 @@ def render_dashboard(tasks, notes):
     if not notes:
         st.info("Capture a note to get started.")
     for note in notes[:3]:
-        st.markdown(f"**{note['project'] or 'General'}** · {note['created_at'][:10]}")
-        st.write(note["summary"])
+        with st.container(border=True):
+            st.markdown(f"**{note['project'] or 'General'}** · {note['created_at'][:10]}")
+            st.write(note["summary"])
