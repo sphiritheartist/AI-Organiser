@@ -35,14 +35,15 @@ organiser.db           Created on first run
 
 Use Python 3.11 or newer. Extraction runs through the local Ollama API without an API key or usage fees.
 
-1. Install [Ollama for Windows](https://ollama.com/download/windows) and open it.
-2. Download the default model in PowerShell. The download is about 1 GB.
+1. Install [Ollama for Windows](https://ollama.com/download/windows). Open a new PowerShell window and check the CLI with `ollama --version`.
+2. Start Ollama if it is not already running. The portable CLI can be started with `ollama serve` in a separate terminal.
+3. Download the default model in PowerShell. The download is about 1 GB.
 
 ```powershell
 ollama pull qwen2.5:1.5b
 ```
 
-3. From the project folder, install the Python dependencies and launch the app.
+4. From the project folder, install the Python dependencies and launch the app.
 
 ```powershell
 python -m venv .venv
@@ -57,6 +58,8 @@ Open the local URL printed by Streamlit. Paste a sample file into **Capture note
 Use **Task tracker** to edit or complete tasks and filter by status or priority. **Due** means open tasks due today or earlier. **Daily plan** lists open tasks due by the selected date. **Note history** displays original notes and summaries; deleting a note also deletes its tasks.
 
 Extract sends notes to the local Ollama service on port 11434. If it cannot be reached, open Ollama and try again. If the model is missing, run the pull command above. The database is stored locally beside the app.
+
+After extracting a note, run `ollama ps` to see whether the loaded model is using GPU or CPU memory. Performance depends on the available hardware and runtime.
 
 ## Design decisions
 
