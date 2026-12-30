@@ -1,0 +1,35 @@
+[
+  {
+    "case": "Ideas and completed work only",
+    "model": "qwen3:4b",
+    "recorded_at": "2026-12-30T23:56:29.737953+00:00",
+    "response": {
+      "summary": "The release checklist is complete, but no actions are assigned for a newsletter poll or follow-up.",
+      "project": null,
+      "actions": []
+    }
+  },
+  {
+    "case": "Two people with similar responsibilities",
+    "model": "qwen3:4b",
+    "recorded_at": "2026-12-30T23:56:53.870355+00:00",
+    "response": {
+      "summary": "Amira will review the release checklist and Ben will send release notes to Amira.",
+      "project": "Release handover",
+      "actions": [
+        {
+          "title": "Review the release checklist",
+          "owner": "Amira",
+          "due_date": "2027-06-04",
+          "priority": "medium"
+        },
+        {
+          "title": "Send the release notes",
+          "owner": "Ben",
+          "due_date": "2027-06-05",
+          "priority": "medium"
+        }
+      ]
+    }
+  }
+]

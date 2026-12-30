@@ -18,5 +18,25 @@
     "name": "Missing owner and date",
     "notes": "Project Cedar standup. Someone needs to book a meeting room. Sam will draft the poll questions, deadline still unclear. We have not decided whether to make a video.",
     "expected": [["room", null, null], ["poll", "Sam", null]]
+  },
+  {
+    "name": "Two people with similar responsibilities",
+    "notes": "Release handover: Amira will review the release checklist by 2027-06-04. Ben will send the release notes to Amira by 2027-06-05. The old checklist is archived already.",
+    "expected": [["checklist", "Amira", "2027-06-04"], ["release notes", "Ben", "2027-06-05"]]
+  },
+  {
+    "name": "Ambiguous deadline",
+    "notes": "Nora should prepare the budget estimate sometime soon. Please reserve the training room by 2027-07-09. We might add another workshop if there is interest.",
+    "expected": [["budget", "Nora", null], ["room", null, "2027-07-09"]]
+  },
+  {
+    "name": "Completed task followed by new request",
+    "notes": "The invoice was sent yesterday. Dev, please reconcile the payment log by 2027-08-11. The team discussed switching tools and will decide later.",
+    "expected": [["payment log", "Dev", "2027-08-11"]]
+  },
+  {
+    "name": "Short informal handoff",
+    "notes": "Quick handoff: update the contact list, no owner yet. Iris will review the draft proposal by 2027-09-02. The office move is still just an idea.",
+    "expected": [["contact list", null, null], ["proposal", "Iris", "2027-09-02"]]
   }
 ]
