@@ -12,9 +12,9 @@ Watch the [captioned walkthrough](docs/ai-organiser-demo.mp4) or read the [demo 
 
 ![Dashboard showing task counts and items needing attention](docs/images/dashboard.png)
 
-### Capture notes
+### Capture workflow
 
-![Capture notes with the sample selector](docs/images/capture.png)
+![Capture notes workflow from input through extraction and review](docs/images/capture-workflow.png)
 
 ### Task tracker
 
@@ -54,7 +54,7 @@ organiser.db           Created on first run
 
 ## Quick setup
 
-Use Python 3.11 or newer. Extraction runs through the local Ollama API without an API key or usage fees.
+Use Python 3.11 or newer. Extraction runs through the local Ollama API.
 
 1. Install [Ollama for Windows](https://ollama.com/download/windows). Open a new PowerShell window and check the CLI with `ollama --version`.
 2. Start Ollama if it is not already running. The portable CLI can be started with `ollama serve` in a separate terminal.
@@ -78,7 +78,7 @@ Open the local URL printed by Streamlit. At **Hi! Who are you?**, enter your nam
 
 Profiles and their notes and tasks are stored in the local SQLite database. No registration or password is required. Anyone with access to the app can choose any profile, so this is intended for a trusted local computer. Existing notes from before profiles were introduced are preserved under **Previous workspace**.
 
-Paste a sample file into **Capture notes**, extract, review the fields, then save. The original text, summary and actions are saved to the active workspace when you save the review. For an offline demonstration, expand **Try a sample without an API key** and select **Preview sample extraction**. These results are prepared examples and do not call the AI API.
+Paste a note into **Capture notes**, extract, review the fields, then save. The original text, summary and actions are saved to the active workspace when you save the review. To explore the workflow, expand **Example library** and select **Load example**. These examples contain prepared results.
 
 Upload a text-based PDF or UTF-8 `.txt` transcript in **Capture notes**, then select **Extract uploaded document**. Review and save the result as usual. The workspace stores the extracted text and source filename. It does not retain the original file.
 
@@ -117,7 +117,7 @@ The Quick setup command runs the supervisor in the terminal. Closing that termin
 
 For automatic startup, create a task in **Windows Task Scheduler** with an **At log on** trigger. Set the program to the full path of the project's `.venv\Scripts\pythonw.exe`, the arguments to `run_streamlit.py`, and **Start in** to the full project folder. In the task settings, enable restart on failure and choose a retry interval. Test the task with **Run** after stopping any existing supervisor.
 
-The computer must be awake for the app to be available. Ollama also needs to be running for live extraction. The sample preview works without Ollama. See the [Streamlit run guide](https://docs.streamlit.io/develop/concepts/architecture/run-your-app).
+The computer must be awake for the app to be available. Ollama also needs to be running for live extraction. See the [Streamlit run guide](https://docs.streamlit.io/develop/concepts/architecture/run-your-app).
 
 ## Design decisions
 

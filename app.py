@@ -47,12 +47,13 @@ with overview:
 with capture:
     st.subheader("Capture notes")
     st.caption("Paste a transcript or rough notes, then review the proposed actions before saving.")
-    with st.expander("Try a sample without an API key"):
-        sample = st.selectbox("Sample scenario", list(SAMPLES))
-        if st.button("Preview sample extraction"):
+    with st.expander("Example library"):
+        st.caption("Explore prepared examples of the review workflow.")
+        sample = st.selectbox("Example scenario", list(SAMPLES))
+        if st.button("Load example"):
             sample_body, sample_result = load_sample(sample)
             st.session_state["draft"] = (sample_body, sample_result, uuid4().hex, None)
-            st.info("Showing a prepared example. No AI request was made.")
+            st.info("Prepared example loaded for review.")
     with st.form("capture_form"):
         body = st.text_area("Paste meeting notes or a transcript", height=220)
         submitted = st.form_submit_button("Extract with AI")

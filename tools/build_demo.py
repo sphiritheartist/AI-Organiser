@@ -9,7 +9,7 @@ SIZE = (1280, 720)
 FPS = 10
 SCENES = [
     ("dashboard", "Overview", "See open, completed, overdue and due-today work at a glance.", 16),
-    ("capture", "Capture notes", "Paste rough notes and extract with the local Ollama model.", 17),
+    ("capture-workflow", "Capture notes", "Paste notes or upload a PDF or transcript, then extract with Ollama.", 17),
     ("review", "Review before saving", "Correct the summary, project, owners and dates. Add missing actions.", 19),
     ("tracker", "Track actions", "Filter by status, priority or project, edit tasks and export the current view.", 19),
     ("planner", "Plan the day", "Choose a date to see open tasks due on or before that day.", 15),

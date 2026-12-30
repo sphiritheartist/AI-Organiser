@@ -24,7 +24,7 @@ class CaptureTests(unittest.TestCase):
             try:
                 db.DB_PATH = Path(folder) / "test.db"
                 app = self.open_workspace()
-                next(b for b in app.button if b.label == "Preview sample extraction").click().run()
+                next(b for b in app.button if b.label == "Load example").click().run()
                 next(b for b in app.button if b.label == "Save note and actions").click().run()
                 next(b for b in app.button if b.label == "Switch workspace").click().run()
                 next(f for f in app.text_input if f.label == "Your name").set_value("Jamie")
@@ -65,7 +65,7 @@ class CaptureTests(unittest.TestCase):
             try:
                 db.DB_PATH = Path(folder) / "test.db"
                 app = self.open_workspace()
-                next(b for b in app.button if b.label == "Preview sample extraction").click().run()
+                next(b for b in app.button if b.label == "Load example").click().run()
                 next(b for b in app.button if b.label == "Add another action").click().run()
                 tasks = [field for field in app.text_input if field.label == "Task"]
                 tasks[-1].set_value("Prepare release notes")
@@ -81,7 +81,7 @@ class CaptureTests(unittest.TestCase):
             try:
                 db.DB_PATH = Path(folder) / "test.db"
                 app = self.open_workspace()
-                next(b for b in app.button if b.label == "Preview sample extraction").click().run()
+                next(b for b in app.button if b.label == "Load example").click().run()
                 next(b for b in app.button if b.label == "Save note and actions").click().run()
                 self.assertFalse(app.exception)
                 self.assertNotIn("draft", app.session_state)

@@ -5,7 +5,7 @@ The [102-second demo](ai-organiser-demo.mp4) is a captioned walkthrough built fr
 ## Demo script
 
 1. **0:00–0:16 · Dashboard** — Start with the overview. Open, completed and due counts come from the saved task list.
-2. **0:16–0:33 · Capture** — Paste rough meeting notes and select Extract with AI. Ollama returns a structured draft. The sample preview also works without a model.
+2. **0:16–0:33 · Capture** — Paste rough meeting notes or upload a PDF or text transcript. Ollama returns a structured draft. The example library contains prepared examples for exploring the review flow.
 3. **0:33–0:52 · Review** — Check the summary, project, owners and dates. Remove an incorrect action or add a missing one before saving.
 4. **0:52–1:11 · Tracker** — Filter tasks by status, priority and project. Edit a task or export the filtered rows as CSV.
 5. **1:11–1:26 · Daily plan** — Pick a date to see open work due on or before it.
