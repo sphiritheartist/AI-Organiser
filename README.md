@@ -87,7 +87,9 @@ These checks use a temporary database, prepared examples and simulated API respo
 
 The initial AI drafted UI kept the review form visible after saving. During the local walkthrough, the success message appeared below the old form, leaving a route to save the same note twice. The save flow now clears the draft and reruns the page with a success message. A UI regression check covers this flow.
 
-The voice memo in sample 3 also illustrates a possible extraction error. Jordan is the recipient of a list. The prompt asks the model to leave unnamed first person owners blank, and the review form allows corrections. Live API behavior has not been checked.
+In a live run with Qwen 2.5 1.5B, the brainstorm produced task titles such as “Sam” and included the undecided reader spotlight. The revised prompt gives an example of a complete action and asks the model to exclude undecided ideas. A second run produced better titles but still included the spotlight. Review every extraction before saving.
+
+The voice memo in sample 3 also showed an invented catering task and an unnamed owner rendered as “Me”. The prompt asks for null when the speaker is unnamed, and the review form allows corrections.
 
 ## Future improvements
 
