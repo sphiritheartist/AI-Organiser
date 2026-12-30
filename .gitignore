@@ -4,3 +4,4 @@ __pycache__/
 *.pyc
 organiser.db
 organiser.db-*
+.runtime/

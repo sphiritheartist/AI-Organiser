@@ -68,7 +68,7 @@ ollama pull qwen3:4b
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m streamlit run app.py
+.\.venv\Scripts\python.exe run_streamlit.py
 ```
 
 The `.env` file is optional. To use another downloaded local model, set `OLLAMA_MODEL` in it. If the file already exists, keep it and update the setting manually. Keep Ollama running while extracting notes.
@@ -89,19 +89,28 @@ After extracting a note, run `ollama ps` to see whether the loaded model is usin
 
 ## Keep Streamlit running on Windows
 
-The usual launch command runs Streamlit in the terminal. Closing that terminal or pressing Ctrl+C stops the server. Closing the browser tab alone does not stop it.
+The recommended local launcher supervises Streamlit, logs its output and restarts it after an exit with a short delay.
 
-To run it in the background, open PowerShell in the project folder and run
+From the project folder, start it in the background with
 
 ~~~powershell
+cd "D:\AI Organiser"
 $project = (Get-Location).Path
-$python = Join-Path $project ".venv\Scripts\python.exe"
-Start-Process -FilePath $python -ArgumentList "-m streamlit run app.py --server.headless true" -WorkingDirectory $project -WindowStyle Hidden
+$pythonw = Join-Path $project ".venv\Scripts\pythonw.exe"
+Start-Process -FilePath $pythonw -ArgumentList "run_streamlit.py" -WorkingDirectory $project -WindowStyle Hidden
 ~~~
 
-Open [http://localhost:8501](http://localhost:8501). Start only one instance on that port. This background process can still stop if Windows restarts, you sign out, or the process fails. For troubleshooting, use the foreground command in Quick setup to see the output.
+Open [http://localhost:8501](http://localhost:8501). To stop the supervisor and app, run
 
-For automatic startup, create a task in **Windows Task Scheduler** with an **At log on** trigger. Set the program to the full path of the project's `.venv\Scripts\python.exe`, the arguments to `-m streamlit run app.py --server.headless true`, and **Start in** to the full project folder. In the task settings, enable restart on failure and choose a retry interval. Test the task with **Run** after stopping any existing Streamlit instance.
+~~~powershell
+.\.venv\Scripts\python.exe run_streamlit.py --stop
+~~~
+
+Read `.runtime\streamlit.log` for startup output and restart messages. The supervisor prevents a second copy from starting. It can restart the app while the supervisor is running. Windows restarts and sign-outs can still stop both processes.
+
+The Quick setup command runs the supervisor in the terminal. Closing that terminal or pressing Ctrl+C stops it. Closing the browser tab alone does not stop it. If the app fails to load, check the log and make sure another app is not already using port 8501.
+
+For automatic startup, create a task in **Windows Task Scheduler** with an **At log on** trigger. Set the program to the full path of the project's `.venv\Scripts\pythonw.exe`, the arguments to `run_streamlit.py`, and **Start in** to the full project folder. In the task settings, enable restart on failure and choose a retry interval. Test the task with **Run** after stopping any existing supervisor.
 
 The computer must be awake for the app to be available. Ollama also needs to be running for live extraction. The sample preview works without Ollama. See the [Streamlit run guide](https://docs.streamlit.io/develop/concepts/architecture/run-your-app).
 
