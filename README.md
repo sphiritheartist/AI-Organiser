@@ -95,6 +95,8 @@ Uploads are limited to 20 MB. Audio must be at most 30 minutes, and extracted te
 
 Use **Task tracker** to edit or complete tasks, filter by status, priority or project, and export the filtered list as CSV. **Due** means open tasks due today or earlier. **Daily plan** lists open tasks due by the selected date. **Note history** searches original notes and summaries and supports project filtering. Deleting a note also deletes its tasks.
 
+Open a saved note in **Note history** and select **Edit summary** to revise its summary. Saving the summary leaves the original text and tasks unchanged.
+
 The dashboard highlights overdue and upcoming work. During extraction review, you can correct fields and add missing action items before saving.
 
 Extract sends notes to the local Ollama service on port 11434. If it cannot be reached, open Ollama and try again. If the model is missing, run the pull command above. The database is stored locally beside the app.
@@ -158,13 +160,23 @@ GitHub Actions runs the test suite on pushes and pull requests. To evaluate a ru
 
 The evaluator reports keyword-based precision, recall and F1 alongside owner and date checks. Results can vary between runs and the small sample set is not a comprehensive accuracy benchmark. Use `--help` for options, including an optional minimum F1 threshold.
 
+If extraction fails, the app explains the problem. Temporary failures offer **Retry extraction** using the original input. A missing model needs to be installed before submitting again.
+
 For additional messy-note cases, run
 
 ~~~powershell
 .\.venv\Scripts\python.exe evaluate_real_world.py
 ~~~
 
-One Qwen3 4B run matched the expected action titles and dates on all four cases, with one owner mismatch across six actions. This small, keyword-based check cannot establish general accuracy.
+The labelled set now contains eight cases. An earlier Qwen3 4B run on the first four matched the expected action titles and dates, with one owner mismatch across six actions. This small, keyword-based check cannot establish general accuracy.
+
+To evaluate two saved model responses without running Ollama, use
+
+~~~powershell
+.\.venv\Scripts\python.exe evaluate_real_world.py --recorded --minimum-f1 1
+~~~
+
+The recordings include the model name and recording time. They are examples for repeatable checks, not a guarantee of future model accuracy.
 
 The demo can be rebuilt from the committed screenshots with
 
@@ -196,6 +208,6 @@ The model now uses a temperature of zero to reduce variation. Results can still 
 
 ## Future improvements
 
-- Expand the evaluation set with more varied notes and recorded extraction fixtures.
-- Support editing saved note summaries.
-- Add retry controls and clearer API error diagnostics.
+- Expand the evaluation set with longer notes and more date expressions.
+- Add OCR for scanned PDFs.
+- Explore speaker labels for multi-person audio recordings.
