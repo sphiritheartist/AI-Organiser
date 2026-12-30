@@ -6,6 +6,7 @@ from uuid import uuid4
 import streamlit as st
 
 import database as db
+from dashboard import render_dashboard
 from ai_handler import ActionItem, ExtractionError, NoteExtraction, parse_notes
 from sample_preview import SAMPLES, load_sample
 
@@ -16,7 +17,12 @@ st.caption("Turn rough notes into a reviewed, persistent action plan.")
 if st.session_state.pop("saved_notice", False):
     st.success("Note and actions saved.")
 
-capture, tracker, planner, history = st.tabs(["Capture notes", "Task tracker", "Daily plan", "Note history"])
+overview, capture, tracker, planner, history = st.tabs(
+    ["Dashboard", "Capture notes", "Task tracker", "Daily plan", "Note history"]
+)
+
+with overview:
+    render_dashboard(db.list_tasks(), db.list_notes())
 
 with capture:
     st.subheader("Capture notes")
