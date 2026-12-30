@@ -39,6 +39,7 @@ task_tracker.py        Task filters, editing and CSV export
 note_search.py         Note search and project filtering
 profiles.py            Local welcome and workspace selection
 document_reader.py     PDF and text transcript import
+audio_reader.py        Local speech transcription
 evaluate_samples.py    Live model evaluation on bundled samples
 evaluate_real_world.py Live evaluation on labelled messy notes
 evaluation/            Additional labelled examples
@@ -82,7 +83,15 @@ Paste a note into **Capture notes**, extract, review the fields, then save. The 
 
 Upload a text-based PDF or UTF-8 `.txt` transcript in **Capture notes**, then select **Extract uploaded document**. Review and save the result as usual. The workspace stores the extracted text and source filename. It does not retain the original file.
 
-Pasted voice transcripts work the same way. Audio recordings such as WAV or MP3 must be transcribed first. Scanned PDFs need OCR before upload. Password-protected PDFs are unsupported. Uploads are limited to 20 MB and 100,000 extracted characters. Split longer documents into smaller files.
+Pasted voice transcripts work the same way. For audio recordings, install the optional transcription dependency from the project folder
+
+~~~powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-audio.txt
+~~~
+
+Restart the organiser after installation. In **Capture notes**, upload a WAV, MP3, M4A, OGG or FLAC file and select **Transcribe audio**. Review the transcript, then extract and review the actions. The first transcription downloads the multilingual Whisper base model. Later transcriptions run locally. The app saves the reviewed transcript and filename, not the recording.
+
+Uploads are limited to 20 MB. Audio must be at most 30 minutes, and extracted text must be at most 100,000 characters. Scanned PDFs need OCR first. Password-protected PDFs are unsupported.
 
 Use **Task tracker** to edit or complete tasks, filter by status, priority or project, and export the filtered list as CSV. **Due** means open tasks due today or earlier. **Daily plan** lists open tasks due by the selected date. **Note history** searches original notes and summaries and supports project filtering. Deleting a note also deletes its tasks.
 
@@ -166,13 +175,24 @@ The demo can be rebuilt from the committed screenshots with
 
 ## Where AI Got It Wrong
 
-The initial AI drafted UI kept the review form visible after saving. During the local walkthrough, the success message appeared below the old form, leaving a route to save the same note twice. The save flow now clears the draft and reruns the page with a success message. A UI regression check covers this flow.
+AI can produce a well-formed answer and still misunderstand the notes. These are examples we observed.
 
-In a live run with Qwen 2.5 1.5B, the brainstorm produced task titles such as “Sam” and included the undecided reader spotlight. The revised prompt gives an example of a complete action and asks the model to exclude undecided ideas. A second run produced better titles but still included the spotlight. Review every extraction before saving.
+| What happened | What changed |
+| --- | --- |
+| The first UI kept the review form open after saving. A note could be saved twice. | The app now clears the draft after saving. An automated test checks this behaviour. |
+| Qwen 2.5 1.5B used a person's name, “Sam”, as a task title and treated an undecided idea as a task. | The prompt now asks for a complete action and tells the model to leave out undecided ideas. The idea still appeared in a later run. |
+| The voice memo produced a catering task that was never agreed. It also listed “Me” as the owner. | The prompt asks the model to leave unnamed owners blank. Users can remove or correct tasks during review. |
+| Qwen3 4B returned “I” for an unnamed speaker. | The app now treats “I” and “Me” as missing owners. |
+| A later messy-note test matched the expected tasks but missed one owner across six actions. | We kept the review step so users can correct the owner before saving. |
+| In a synthetic audio test, Whisper heard “Myon” when the recording said “Maya”. | The transcript is editable before action extraction. Check names against the recording. |
 
-The voice memo in sample 3 also showed an invented catering task and an unnamed owner rendered as “Me”. The prompt asks for null when the speaker is unnamed, and the review form allows corrections.
+The model now uses a temperature of zero to reduce variation. Results can still change, so check the summary, owners and dates before saving.
 
-In a comparison using Qwen3 4B, the model still returned “I” for an unnamed speaker. The application now converts that owner to null. After setting the temperature to zero and clarifying that undecided topics are not tasks, a run produced two actions for each sample. Results can vary and should be reviewed.
+### Current limitations
+
+- **Audio transcripts can contain mistakes.** Check names and dates in the transcript before extracting actions. Speaker identification is not included.
+- **Scanned PDFs need OCR first.** The app reads selectable text from PDFs.
+- **Evaluation coverage is small.** The examples help catch mistakes, but they cannot show how the model will perform on every kind of note.
 
 ## Future improvements
 
