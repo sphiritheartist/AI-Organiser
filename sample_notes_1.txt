@@ -1,0 +1,1 @@
+Monday product team meeting, project Atlas. We agreed the onboarding page needs a shorter introduction. Maya will rewrite the introduction by 2027-01-08. Leo will send the revised wireframes to the team by 2027-01-10. The analytics dashboard looks fine for now.
