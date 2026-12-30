@@ -1,8 +1,12 @@
 # AI Organiser
 
-A small Streamlit app that turns rough notes into a summary and reviewable action items. Saved tasks stay available across notes and app restarts.
+A small Streamlit app that turns rough notes into a summary and reviewable action items. Saved tasks stay available across notes and app restarts. A dashboard, searchable history and daily plan help keep work organised.
 
 ## Screenshots
+
+### Dashboard
+
+![Dashboard showing task counts and items needing attention](docs/images/dashboard.png)
 
 ### Capture notes
 
@@ -14,7 +18,11 @@ A small Streamlit app that turns rough notes into a summary and reviewable actio
 
 ### Daily plan
 
-![Daily plan for January 10](docs/images/planner.png)
+![Daily plan with open tasks](docs/images/planner.png)
+
+### Note history
+
+![Searchable note history with project filter](docs/images/history.png)
 
 ## File structure
 
@@ -22,6 +30,11 @@ A small Streamlit app that turns rough notes into a summary and reviewable actio
 app.py                 Streamlit interface and workflow
 ai_handler.py          Local Ollama extraction and structured data models
 database.py            SQLite storage and task operations
+dashboard.py           Task counts and attention list
+task_tracker.py        Task filters, editing and CSV export
+note_search.py         Note search and project filtering
+evaluate_samples.py    Live model evaluation on bundled samples
+tests/                 Automated tests
 sample_preview.py       Prepared examples for offline demonstrations
 sample_notes_1.txt      Team meeting
 sample_notes_2.txt      Informal brainstorm
@@ -55,7 +68,9 @@ The `.env` file is optional. To use another downloaded local model, set `OLLAMA_
 
 Open the local URL printed by Streamlit. Paste a sample file into **Capture notes**, extract, review the fields, then save. For an offline demonstration, expand **Try a sample without an API key** and select **Preview sample extraction**. These results are prepared examples and do not call the AI API.
 
-Use **Task tracker** to edit or complete tasks and filter by status or priority. **Due** means open tasks due today or earlier. **Daily plan** lists open tasks due by the selected date. **Note history** displays original notes and summaries; deleting a note also deletes its tasks.
+Use **Task tracker** to edit or complete tasks, filter by status, priority or project, and export the filtered list as CSV. **Due** means open tasks due today or earlier. **Daily plan** lists open tasks due by the selected date. **Note history** searches original notes and summaries and supports project filtering. Deleting a note also deletes its tasks.
+
+The dashboard highlights overdue and upcoming work. During extraction review, you can correct fields and add missing action items before saving.
 
 Extract sends notes to the local Ollama service on port 11434. If it cannot be reached, open Ollama and try again. If the model is missing, run the pull command above. The database is stored locally beside the app.
 
@@ -75,13 +90,21 @@ An AI coding assistant was used to draft the UI, extraction models, storage laye
 
 ## Local checks
 
-Run the storage and sample checks from the project folder after installing dependencies.
+Run the automated checks from the project folder after installing dependencies.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests
 ```
 
 These checks use a temporary database, prepared examples and simulated API responses. They do not call the live model.
+
+GitHub Actions runs the test suite on pushes and pull requests. To evaluate a running local model against the three bundled samples, run
+
+~~~powershell
+.\.venv\Scripts\python.exe evaluate_samples.py
+~~~
+
+The evaluator reports keyword-based precision, recall and F1 alongside owner and date checks. Results can vary between runs and the small sample set is not a comprehensive accuracy benchmark. Use `--help` for options, including an optional minimum F1 threshold.
 
 ## Where AI Got It Wrong
 
@@ -95,7 +118,6 @@ In a comparison using Qwen3 4B, the model still returned “I” for an unnamed 
 
 ## Future improvements
 
-- Add automated tests with recorded extraction fixtures and a separate evaluation set.
-- Support editing note summaries and adding missing tasks during review.
-- Add project filters, search and export.
+- Expand the evaluation set with more varied notes and recorded extraction fixtures.
+- Support editing saved note summaries.
 - Add retry controls and clearer API error diagnostics.
