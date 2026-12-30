@@ -64,6 +64,17 @@ class StorageTests(unittest.TestCase):
         db.save_note(self.profile_id, body, extraction, "meeting.pdf")
         self.assertEqual(db.list_notes(self.profile_id)[0]["source_name"], "meeting.pdf")
 
+    def test_summary_update_is_scoped_and_validated(self):
+        body, extraction = load_sample("Team meeting")
+        note_id = db.save_note(self.profile_id, body, extraction)
+        other = db.create_profile("Other user")
+        self.assertFalse(db.update_note_summary(other, note_id, "Other summary"))
+        with self.assertRaises(ValueError):
+            db.update_note_summary(self.profile_id, note_id, "  ")
+        self.assertTrue(db.update_note_summary(self.profile_id, note_id, " Revised summary "))
+        self.assertEqual(db.list_notes(self.profile_id)[0]["summary"], "Revised summary")
+        self.assertEqual(len(db.list_tasks(self.profile_id)), 2)
+
     def test_legacy_notes_are_preserved_on_migration(self):
         with closing(sqlite3.connect(db.DB_PATH)) as connection:
             connection.executescript("""

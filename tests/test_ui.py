@@ -11,6 +11,22 @@ from sample_preview import load_sample
 
 
 class CaptureTests(unittest.TestCase):
+    def test_edit_saved_summary(self):
+        original_path = db.DB_PATH
+        with tempfile.TemporaryDirectory() as folder:
+            try:
+                db.DB_PATH = Path(folder) / "test.db"
+                app = self.open_workspace()
+                next(b for b in app.button if b.label == "Load example").click().run()
+                next(b for b in app.button if b.label == "Save note and actions").click().run()
+                next(b for b in app.button if b.label == "Edit summary").click().run()
+                next(f for f in app.text_area if f.label == "Note summary").set_value("Updated summary")
+                next(b for b in app.button if b.label == "Save summary").click().run()
+                self.assertFalse(app.exception)
+                self.assertEqual(db.list_notes(self.profile_id)[0]["summary"], "Updated summary")
+            finally:
+                db.DB_PATH = original_path
+
     def test_audio_transcript_can_be_reviewed_before_extraction(self):
         original_path = db.DB_PATH
         with tempfile.TemporaryDirectory() as folder:

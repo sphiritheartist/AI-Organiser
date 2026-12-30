@@ -106,6 +106,16 @@ def list_tasks(profile_id):
         """, (profile_id,))]
 
 
+def update_note_summary(profile_id, note_id, summary):
+    summary = summary.strip()
+    if not summary:
+        raise ValueError("Summary cannot be blank.")
+    with connection() as db:
+        cursor = db.execute("UPDATE notes SET summary=? WHERE id=? AND profile_id=?",
+                            (summary, note_id, profile_id))
+        return cursor.rowcount == 1
+
+
 def update_task(profile_id, task_id, title, owner, due_date, priority, completed):
     with connection() as db:
         db.execute(

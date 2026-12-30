@@ -37,6 +37,8 @@ st.title("AI Organiser")
 st.caption(f"Welcome, {profile['name']}. Notes → reviewed actions → daily plan")
 if st.session_state.pop("saved_notice", False):
     st.success("Note and actions saved.")
+if st.session_state.pop("summary_notice", False):
+    st.success("Note summary updated.")
 
 overview, capture, tracker, planner, history = st.tabs(
     ["Dashboard", "Capture notes", "Task tracker", "Daily plan", "Note history"]
@@ -183,11 +185,32 @@ with history:
         st.info("No matching notes. Try a different search or project." if notes else
                 "Capture and save a note to start your searchable history.")
     for note in matches:
-        with st.expander(f"Note {note['id']} · {note['project'] or 'General'} · {note['created_at']}"):
+        with st.expander(f"Note {note['id']} · {note['project'] or 'General'} · {note['created_at']}",
+                         expanded=st.session_state.get("editing_note") == note["id"]):
             if note["source_name"]:
                 st.caption(f"Source file: {note['source_name']}")
             st.write(note["summary"])
             st.text(note["body"])
+            if st.button("Edit summary", key=f"edit_summary_{note['id']}"):
+                st.session_state["editing_note"] = note["id"]
+                st.rerun()
+            if st.session_state.get("editing_note") == note["id"]:
+                with st.form(f"summary_form_{note['id']}"):
+                    summary = st.text_area("Note summary", value=note["summary"])
+                    save_summary = st.form_submit_button("Save summary")
+                if save_summary:
+                    try:
+                        updated = db.update_note_summary(profile_id, note["id"], summary)
+                    except ValueError as exc:
+                        st.error(str(exc))
+                    else:
+                        st.session_state.pop("editing_note", None)
+                        if updated:
+                            st.session_state["summary_notice"] = True
+                        st.rerun()
+                if st.button("Cancel edit", key=f"cancel_summary_{note['id']}"):
+                    st.session_state.pop("editing_note", None)
+                    st.rerun()
             confirm = st.checkbox("Confirm deletion of note and its tasks", key=f"note_confirm_{note['id']}")
             if st.button("Delete note", key=f"note_delete_{note['id']}", disabled=not confirm):
                 db.delete_note(profile_id, note["id"])
