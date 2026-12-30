@@ -4,10 +4,14 @@ import unittest
 from unittest.mock import patch
 from urllib.error import URLError
 
-from ai_handler import ExtractionError, parse_notes
+from ai_handler import ActionItem, ExtractionError, parse_notes
 
 
 class ExtractionTests(unittest.TestCase):
+    def test_unnamed_first_person_owner(self):
+        action = ActionItem(title="Send the list", owner="I", due_date=None, priority="medium")
+        self.assertIsNone(action.owner)
+
     @patch("ai_handler.urlopen")
     def test_valid_response(self, request):
         content = json.dumps({

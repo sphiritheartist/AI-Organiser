@@ -37,10 +37,10 @@ Use Python 3.11 or newer. Extraction runs through the local Ollama API without a
 
 1. Install [Ollama for Windows](https://ollama.com/download/windows). Open a new PowerShell window and check the CLI with `ollama --version`.
 2. Start Ollama if it is not already running. The portable CLI can be started with `ollama serve` in a separate terminal.
-3. Download the default model in PowerShell. The download is about 1 GB.
+3. Download the default model in PowerShell. The download is about 2.5 GB.
 
 ```powershell
-ollama pull qwen2.5:1.5b
+ollama pull qwen3:4b
 ```
 
 4. From the project folder, install the Python dependencies and launch the app.
@@ -90,6 +90,8 @@ The initial AI drafted UI kept the review form visible after saving. During the 
 In a live run with Qwen 2.5 1.5B, the brainstorm produced task titles such as “Sam” and included the undecided reader spotlight. The revised prompt gives an example of a complete action and asks the model to exclude undecided ideas. A second run produced better titles but still included the spotlight. Review every extraction before saving.
 
 The voice memo in sample 3 also showed an invented catering task and an unnamed owner rendered as “Me”. The prompt asks for null when the speaker is unnamed, and the review form allows corrections.
+
+In a comparison using Qwen3 4B, the model still returned “I” for an unnamed speaker. The application now converts that owner to null. After setting the temperature to zero and clarifying that undecided topics are not tasks, a run produced two actions for each sample. Results can vary and should be reviewed.
 
 ## Future improvements
 

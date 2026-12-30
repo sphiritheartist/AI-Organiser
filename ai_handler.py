@@ -8,7 +8,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from dotenv import load_dotenv
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, ValidationError, field_validator
 
 
 class ActionItem(BaseModel):
@@ -16,6 +16,13 @@ class ActionItem(BaseModel):
     owner: str | None
     due_date: date | None
     priority: Literal["low", "medium", "high"]
+
+    @field_validator("owner", mode="before")
+    @classmethod
+    def normalize_unknown_owner(cls, value):
+        if isinstance(value, str) and value.strip().lower() in {"", "null", "none", "i", "me", "unknown"}:
+            return None
+        return value
 
 
 class NoteExtraction(BaseModel):
@@ -33,10 +40,11 @@ def parse_notes(notes: str) -> NoteExtraction:
     if not notes.strip():
         raise ValueError("Please enter some notes.")
     load_dotenv()
-    model = os.getenv("OLLAMA_MODEL", "qwen2.5:1.5b")
+    model = os.getenv("OLLAMA_MODEL", "qwen3:4b")
     payload = {
         "model": model,
         "stream": False,
+        "options": {"temperature": 0},
         "format": NoteExtraction.model_json_schema(),
         "messages": [
             {
@@ -48,6 +56,8 @@ def parse_notes(notes: str) -> NoteExtraction:
                     "A recipient is not the owner. For 'I will send it', use JSON null "
                     "for owner unless the speaker is named. Never use the strings 'null' or 'Me'. "
                     "Exclude ideas, completed work and topics with no decision. "
+                    "Statements like 'we haven't picked a date' or 'nothing decided "
+                    "about catering' do not request actions. "
                     "Do not create actions from satisfactory or undecided topics. "
                     "Only set project when the notes explicitly name a project. "
                     "Use JSON null for missing owners, projects and dates. "
