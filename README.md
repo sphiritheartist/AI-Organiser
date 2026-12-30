@@ -20,7 +20,7 @@ A small Streamlit app that turns rough notes into a summary and reviewable actio
 
 ```text
 app.py                 Streamlit interface and workflow
-ai_handler.py          OpenAI extraction and structured data models
+ai_handler.py          Local Ollama extraction and structured data models
 database.py            SQLite storage and task operations
 sample_preview.py       Prepared examples for offline demonstrations
 sample_notes_1.txt      Team meeting
@@ -33,25 +33,30 @@ organiser.db           Created on first run
 
 ## Quick setup
 
-Use Python 3.11 or newer. From the project folder in PowerShell:
+Use Python 3.11 or newer. Extraction runs through the local Ollama API without an API key or usage fees.
+
+1. Install [Ollama for Windows](https://ollama.com/download/windows) and open it.
+2. Download the default model in PowerShell. The download is about 1 GB.
+
+```powershell
+ollama pull qwen2.5:1.5b
+```
+
+3. From the project folder, install the Python dependencies and launch the app.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-Copy-Item .env.example .env
-```
-
-Edit `.env` and set `OPENAI_API_KEY` to your OpenAI API key. Optionally change `OPENAI_MODEL` to a model supporting structured output. API usage may incur charges.
-
-```powershell
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
+
+The `.env` file is optional. To use another downloaded local model, set `OLLAMA_MODEL` in it. If the file already exists, keep it and update the setting manually. Keep Ollama running while extracting notes.
 
 Open the local URL printed by Streamlit. Paste a sample file into **Capture notes**, extract, review the fields, then save. For an offline demonstration, expand **Try a sample without an API key** and select **Preview sample extraction**. These results are prepared examples and do not call the AI API.
 
 Use **Task tracker** to edit or complete tasks and filter by status or priority. **Due** means open tasks due today or earlier. **Daily plan** lists open tasks due by the selected date. **Note history** displays original notes and summaries; deleting a note also deletes its tasks.
 
-Notes are sent to the configured AI API when you select Extract. The database is stored locally beside the app. Use sample or non-sensitive notes when demonstrating the app.
+Extract sends notes to the local Ollama service on port 11434. If it cannot be reached, open Ollama and try again. If the model is missing, run the pull command above. The database is stored locally beside the app.
 
 ## Design decisions
 
@@ -63,7 +68,7 @@ Notes are sent to the configured AI API when you select Extract. The database is
 
 ## AI tools during development
 
-An AI coding assistant was used to draft the UI, extraction models, storage layer, sample notes and documentation. The application uses the OpenAI API for extraction at runtime. Review generated code and extracted results before relying on them.
+An AI coding assistant was used to draft the UI, extraction models, storage layer, sample notes and documentation. The application uses the local Ollama API for extraction at runtime. Review generated code and extracted results before relying on them.
 
 ## Local checks
 
@@ -73,7 +78,7 @@ Run the storage and sample checks from the project folder after installing depen
 .\.venv\Scripts\python.exe -m unittest discover -s tests
 ```
 
-These checks use a temporary database and prepared examples. They do not call the live API.
+These checks use a temporary database, prepared examples and simulated API responses. They do not call the live model.
 
 ## Where AI Got It Wrong
 
