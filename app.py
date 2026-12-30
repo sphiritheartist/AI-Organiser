@@ -4,10 +4,9 @@ from datetime import date
 from uuid import uuid4
 
 import streamlit as st
-from openai import OpenAIError
 
 import database as db
-from ai_handler import ActionItem, NoteExtraction, parse_notes
+from ai_handler import ActionItem, ExtractionError, NoteExtraction, parse_notes
 from sample_preview import SAMPLES, load_sample
 
 st.set_page_config(page_title="AI Organiser", page_icon="🗂️", layout="wide")
@@ -41,8 +40,8 @@ with capture:
                 st.session_state["draft"] = (body, result, uuid4().hex)
             except ValueError as exc:
                 st.error(str(exc))
-            except OpenAIError:
-                st.error("The AI request failed. Check your API configuration or try again.")
+            except ExtractionError as exc:
+                st.error(str(exc))
 
     if "draft" in st.session_state:
         original, extracted, key = st.session_state["draft"]
