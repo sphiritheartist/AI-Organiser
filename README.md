@@ -38,6 +38,7 @@ dashboard.py           Task counts and attention list
 task_tracker.py        Task filters, editing and CSV export
 note_search.py         Note search and project filtering
 profiles.py            Local welcome and workspace selection
+document_reader.py     PDF and text transcript import
 evaluate_samples.py    Live model evaluation on bundled samples
 evaluate_real_world.py Live evaluation on labelled messy notes
 evaluation/            Additional labelled examples
@@ -78,6 +79,10 @@ Open the local URL printed by Streamlit. At **Hi! Who are you?**, enter your nam
 Profiles and their notes and tasks are stored in the local SQLite database. No registration or password is required. Anyone with access to the app can choose any profile, so this is intended for a trusted local computer. Existing notes from before profiles were introduced are preserved under **Previous workspace**.
 
 Paste a sample file into **Capture notes**, extract, review the fields, then save. The original text, summary and actions are saved to the active workspace when you save the review. For an offline demonstration, expand **Try a sample without an API key** and select **Preview sample extraction**. These results are prepared examples and do not call the AI API.
+
+Upload a text-based PDF or UTF-8 `.txt` transcript in **Capture notes**, then select **Extract uploaded document**. Review and save the result as usual. The workspace stores the extracted text and source filename. It does not retain the original file.
+
+Pasted voice transcripts work the same way. Audio recordings such as WAV or MP3 must be transcribed first. Scanned PDFs need OCR before upload. Password-protected PDFs are unsupported. Uploads are limited to 20 MB and 100,000 extracted characters. Split longer documents into smaller files.
 
 Use **Task tracker** to edit or complete tasks, filter by status, priority or project, and export the filtered list as CSV. **Due** means open tasks due today or earlier. **Daily plan** lists open tasks due by the selected date. **Note history** searches original notes and summaries and supports project filtering. Deleting a note also deletes its tasks.
 

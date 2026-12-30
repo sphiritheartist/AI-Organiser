@@ -59,6 +59,11 @@ class StorageTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             db.create_profile("test USER")
 
+    def test_document_source_is_saved(self):
+        body, extraction = load_sample("Team meeting")
+        db.save_note(self.profile_id, body, extraction, "meeting.pdf")
+        self.assertEqual(db.list_notes(self.profile_id)[0]["source_name"], "meeting.pdf")
+
     def test_legacy_notes_are_preserved_on_migration(self):
         with closing(sqlite3.connect(db.DB_PATH)) as connection:
             connection.executescript("""

@@ -33,6 +33,7 @@ def init_db():
                 body TEXT NOT NULL,
                 summary TEXT NOT NULL,
                 project TEXT,
+                source_name TEXT,
                 profile_id INTEGER REFERENCES profiles(id),
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
@@ -49,6 +50,8 @@ def init_db():
         columns = {row["name"] for row in db.execute("PRAGMA table_info(notes)")}
         if "profile_id" not in columns:
             db.execute("ALTER TABLE notes ADD COLUMN profile_id INTEGER REFERENCES profiles(id)")
+        if "source_name" not in columns:
+            db.execute("ALTER TABLE notes ADD COLUMN source_name TEXT")
         if db.execute("SELECT 1 FROM notes WHERE profile_id IS NULL LIMIT 1").fetchone():
             db.execute("INSERT OR IGNORE INTO profiles (name) VALUES (?)", ("Previous workspace",))
             profile = db.execute("SELECT id FROM profiles WHERE name = ? COLLATE NOCASE",
@@ -75,11 +78,11 @@ def create_profile(name, role=None):
         return cursor.lastrowid
 
 
-def save_note(profile_id, body, extraction):
+def save_note(profile_id, body, extraction, source_name=None):
     with connection() as db:
         cursor = db.execute(
-            "INSERT INTO notes (profile_id, body, summary, project) VALUES (?, ?, ?, ?)",
-            (profile_id, body, extraction.summary, extraction.project),
+            "INSERT INTO notes (profile_id, body, summary, project, source_name) VALUES (?, ?, ?, ?, ?)",
+            (profile_id, body, extraction.summary, extraction.project, source_name),
         )
         note_id = cursor.lastrowid
         db.executemany(

@@ -2,10 +2,12 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from streamlit.testing.v1 import AppTest
 
 import database as db
+from sample_preview import load_sample
 
 
 class CaptureTests(unittest.TestCase):
@@ -35,6 +37,25 @@ class CaptureTests(unittest.TestCase):
                 self.assertFalse(app.exception)
                 self.assertEqual(app.session_state["active_profile"], self.profile_id)
                 self.assertEqual(len(db.list_notes(self.profile_id)), 1)
+            finally:
+                db.DB_PATH = original_path
+
+    def test_uploaded_transcript_uses_review_and_save(self):
+        original_path = db.DB_PATH
+        with tempfile.TemporaryDirectory() as folder:
+            try:
+                db.DB_PATH = Path(folder) / "test.db"
+                app = self.open_workspace()
+                _, extraction = load_sample("Voice transcript")
+                app.file_uploader[0].upload("voice.txt", b"Priya will confirm the venue.", "text/plain")
+                with patch("ai_handler.parse_notes", return_value=extraction) as parse:
+                    next(b for b in app.button if b.label == "Extract uploaded document").click().run()
+                self.assertFalse(app.exception)
+                parse.assert_called_once_with("Priya will confirm the venue.")
+                next(b for b in app.button if b.label == "Save note and actions").click().run()
+                note = db.list_notes(self.profile_id)[0]
+                self.assertEqual(note["source_name"], "voice.txt")
+                self.assertEqual(note["body"], "Priya will confirm the venue.")
             finally:
                 db.DB_PATH = original_path
 

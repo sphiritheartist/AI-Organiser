@@ -9,9 +9,23 @@ import database as db
 from dashboard import render_dashboard
 from note_search import search_notes
 from ai_handler import ActionItem, ExtractionError, NoteExtraction, parse_notes
+from document_reader import read_document
 from profiles import current_profile, profile_sidebar
 from sample_preview import SAMPLES, load_sample
 from task_tracker import render_tracker
+
+
+def prepare_draft(body, source_name=None):
+    st.session_state.pop("draft", None)
+    if not body.strip():
+        st.warning("Enter some notes first.")
+        return
+    try:
+        with st.spinner("Extracting actions…"):
+            result = parse_notes(body)
+        st.session_state["draft"] = (body, result, uuid4().hex, source_name)
+    except (ValueError, ExtractionError) as exc:
+        st.error(str(exc))
 
 st.set_page_config(page_title="AI Organiser", page_icon="🗂️", layout="wide")
 db.init_db()
@@ -37,28 +51,34 @@ with capture:
         sample = st.selectbox("Sample scenario", list(SAMPLES))
         if st.button("Preview sample extraction"):
             sample_body, sample_result = load_sample(sample)
-            st.session_state["draft"] = (sample_body, sample_result, uuid4().hex)
+            st.session_state["draft"] = (sample_body, sample_result, uuid4().hex, None)
             st.info("Showing a prepared example. No AI request was made.")
     with st.form("capture_form"):
         body = st.text_area("Paste meeting notes or a transcript", height=220)
         submitted = st.form_submit_button("Extract with AI")
     if submitted:
-        st.session_state.pop("draft", None)
-        if not body.strip():
-            st.warning("Enter some notes first.")
+        prepare_draft(body)
+
+    with st.form("document_form"):
+        document = st.file_uploader("Upload a PDF or text transcript", type=["pdf", "txt"])
+        st.caption("Text-based PDFs and UTF-8 transcripts, up to 20 MB. Scans need OCR first.")
+        upload = st.form_submit_button("Extract uploaded document")
+    if upload:
+        if document is None:
+            st.warning("Choose a PDF or text file first.")
         else:
             try:
-                with st.spinner("Extracting actions…"):
-                    result = parse_notes(body)
-                st.session_state["draft"] = (body, result, uuid4().hex)
+                text = read_document(document.name, document.getvalue())
             except ValueError as exc:
                 st.error(str(exc))
-            except ExtractionError as exc:
-                st.error(str(exc))
+            else:
+                prepare_draft(text, document.name)
 
     if "draft" in st.session_state:
-        original, extracted, key = st.session_state["draft"]
+        original, extracted, key, source_name = st.session_state["draft"]
         st.subheader("Review extraction")
+        if source_name:
+            st.caption(f"Source file: {source_name}")
         st.caption("Check the summary, owners and dates. Unclear details can be left blank.")
         with st.form(f"review_{key}"):
             summary = st.text_area("Summary", value=extracted.summary)
@@ -82,7 +102,7 @@ with capture:
         if add:
             all_actions.append(ActionItem(title="", owner=None, due_date=None, priority="medium"))
             st.session_state["draft"] = (
-                original, NoteExtraction(summary=summary, project=project or None, actions=all_actions), key
+                original, NoteExtraction(summary=summary, project=project or None, actions=all_actions), key, source_name
             )
             st.rerun()
         if save:
@@ -94,7 +114,7 @@ with capture:
                     actions=[ActionItem(title=t.strip(), owner=o.strip() or None, due_date=d, priority=p)
                              for t, o, d, p in edited],
                 )
-                db.save_note(profile_id, original, extraction)
+                db.save_note(profile_id, original, extraction, source_name)
                 del st.session_state["draft"]
                 st.session_state["saved_notice"] = True
                 st.rerun()
@@ -131,6 +151,8 @@ with history:
                 "Capture and save a note to start your searchable history.")
     for note in matches:
         with st.expander(f"Note {note['id']} · {note['project'] or 'General'} · {note['created_at']}"):
+            if note["source_name"]:
+                st.caption(f"Source file: {note['source_name']}")
             st.write(note["summary"])
             st.text(note["body"])
             confirm = st.checkbox("Confirm deletion of note and its tasks", key=f"note_confirm_{note['id']}")
