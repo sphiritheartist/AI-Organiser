@@ -11,6 +11,27 @@ from sample_preview import load_sample
 
 
 class CaptureTests(unittest.TestCase):
+    def test_audio_transcript_can_be_reviewed_before_extraction(self):
+        original_path = db.DB_PATH
+        with tempfile.TemporaryDirectory() as folder:
+            try:
+                db.DB_PATH = Path(folder) / "test.db"
+                app = self.open_workspace()
+                app.file_uploader[1].upload("memo.wav", b"audio", "audio/wav")
+                with patch("audio_reader.transcribe_audio", return_value="Send the report."):
+                    next(b for b in app.button if b.label == "Transcribe audio").click().run()
+                next(f for f in app.text_area if f.label == "Transcript").set_value("Maya will send the report.")
+                _, extraction = load_sample("Team meeting")
+                with patch("ai_handler.parse_notes", return_value=extraction) as parse:
+                    next(b for b in app.button if b.label == "Extract actions from transcript").click().run()
+                parse.assert_called_once_with("Maya will send the report.")
+                next(b for b in app.button if b.label == "Save note and actions").click().run()
+                note = db.list_notes(self.profile_id)[0]
+                self.assertEqual(note["body"], "Maya will send the report.")
+                self.assertEqual(note["source_name"], "memo.wav")
+            finally:
+                db.DB_PATH = original_path
+
     def open_workspace(self):
         app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run()
         next(field for field in app.text_input if field.label == "Your name").set_value("Alex")

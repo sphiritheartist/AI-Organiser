@@ -9,6 +9,7 @@ import database as db
 from dashboard import render_dashboard
 from note_search import search_notes
 from ai_handler import ActionItem, ExtractionError, NoteExtraction, parse_notes
+from audio_reader import transcribe_audio
 from document_reader import read_document
 from profiles import current_profile, profile_sidebar
 from sample_preview import SAMPLES, load_sample
@@ -74,6 +75,37 @@ with capture:
                 st.error(str(exc))
             else:
                 prepare_draft(text, document.name)
+
+    with st.form("audio_form"):
+        audio = st.file_uploader("Upload an audio recording", type=["wav", "mp3", "m4a", "ogg", "flac"])
+        st.caption("Local transcription supports recordings up to 20 MB and 30 minutes. The first use downloads the speech model.")
+        transcribe = st.form_submit_button("Transcribe audio")
+    if transcribe:
+        if audio is None:
+            st.warning("Choose an audio recording first.")
+        else:
+            try:
+                with st.spinner("Transcribing audio locally…"):
+                    transcript = transcribe_audio(audio.name, audio.getvalue())
+                st.session_state["audio_draft"] = (transcript, audio.name, uuid4().hex)
+            except ValueError as exc:
+                st.error(str(exc))
+    if "audio_draft" in st.session_state:
+        transcript, audio_name, audio_key = st.session_state["audio_draft"]
+        st.subheader("Review transcript")
+        with st.form(f"audio_review_{audio_key}"):
+            corrected = st.text_area("Transcript", transcript, height=220)
+            extract_audio = st.form_submit_button("Extract actions from transcript")
+        if extract_audio and corrected.strip():
+            prepare_draft(corrected, audio_name)
+            if "draft" in st.session_state:
+                del st.session_state["audio_draft"]
+                st.rerun()
+        elif extract_audio:
+            st.warning("Enter a transcript first.")
+        if st.button("Discard transcript"):
+            del st.session_state["audio_draft"]
+            st.rerun()
 
     if "draft" in st.session_state:
         original, extracted, key, source_name = st.session_state["draft"]
