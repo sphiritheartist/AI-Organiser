@@ -33,10 +33,10 @@ def tasks_csv(tasks):
     return output.getvalue()
 
 
-def render_tracker():
+def render_tracker(profile_id):
     st.subheader("Action items")
     st.caption("Filter saved work, export the current view, or select a task to edit it.")
-    tasks = db.list_tasks()
+    tasks = db.list_tasks(profile_id)
     col1, col2, col3 = st.columns(3)
     status = col1.selectbox("Status", ["All", "Open", "Due", "Completed"])
     priority = col2.selectbox("Priority", ["All", *PRIORITIES])
@@ -71,10 +71,10 @@ def render_tracker():
         if not title.strip():
             st.error("Task title cannot be blank.")
         else:
-            db.update_task(selected, title.strip(), owner.strip() or None, due.isoformat() if due else None,
+            db.update_task(profile_id, selected, title.strip(), owner.strip() or None, due.isoformat() if due else None,
                            priority, completed)
             st.rerun()
     confirm = st.checkbox("Confirm deletion", key=f"delete_confirm_{selected}")
     if st.button("Delete task", key=f"delete_{selected}", disabled=not confirm):
-        db.delete_task(selected)
+        db.delete_task(profile_id, selected)
         st.rerun()

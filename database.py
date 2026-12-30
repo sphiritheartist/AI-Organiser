@@ -22,11 +22,18 @@ def connection():
 def init_db():
     with connection() as db:
         db.executescript("""
+            CREATE TABLE IF NOT EXISTS profiles (
+                id INTEGER PRIMARY KEY,
+                name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                role TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
             CREATE TABLE IF NOT EXISTS notes (
                 id INTEGER PRIMARY KEY,
                 body TEXT NOT NULL,
                 summary TEXT NOT NULL,
                 project TEXT,
+                profile_id INTEGER REFERENCES profiles(id),
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
             CREATE TABLE IF NOT EXISTS tasks (
@@ -39,13 +46,40 @@ def init_db():
                 completed INTEGER NOT NULL DEFAULT 0
             );
         """)
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(notes)")}
+        if "profile_id" not in columns:
+            db.execute("ALTER TABLE notes ADD COLUMN profile_id INTEGER REFERENCES profiles(id)")
+        if db.execute("SELECT 1 FROM notes WHERE profile_id IS NULL LIMIT 1").fetchone():
+            db.execute("INSERT OR IGNORE INTO profiles (name) VALUES (?)", ("Previous workspace",))
+            profile = db.execute("SELECT id FROM profiles WHERE name = ? COLLATE NOCASE",
+                                 ("Previous workspace",)).fetchone()
+            db.execute("UPDATE notes SET profile_id = ? WHERE profile_id IS NULL", (profile["id"],))
+        db.execute("CREATE INDEX IF NOT EXISTS notes_profile_idx ON notes(profile_id)")
 
 
-def save_note(body, extraction):
+def list_profiles():
+    with connection() as db:
+        return [dict(row) for row in db.execute("SELECT * FROM profiles ORDER BY name COLLATE NOCASE")]
+
+
+def create_profile(name, role=None):
+    name = name.strip()
+    if not name or len(name) > 80:
+        raise ValueError("Enter a name of up to 80 characters.")
+    with connection() as db:
+        try:
+            cursor = db.execute("INSERT INTO profiles (name, role) VALUES (?, ?)",
+                                (name, (role or "").strip() or None))
+        except sqlite3.IntegrityError as exc:
+            raise ValueError("A profile with that name already exists. Choose it from the list.") from exc
+        return cursor.lastrowid
+
+
+def save_note(profile_id, body, extraction):
     with connection() as db:
         cursor = db.execute(
-            "INSERT INTO notes (body, summary, project) VALUES (?, ?, ?)",
-            (body, extraction.summary, extraction.project),
+            "INSERT INTO notes (profile_id, body, summary, project) VALUES (?, ?, ?, ?)",
+            (profile_id, body, extraction.summary, extraction.project),
         )
         note_id = cursor.lastrowid
         db.executemany(
@@ -56,32 +90,34 @@ def save_note(body, extraction):
         return note_id
 
 
-def list_notes():
+def list_notes(profile_id):
     with connection() as db:
-        return [dict(row) for row in db.execute("SELECT * FROM notes ORDER BY id DESC")]
+        return [dict(row) for row in db.execute("SELECT * FROM notes WHERE profile_id = ? ORDER BY id DESC", (profile_id,))]
 
 
-def list_tasks():
+def list_tasks(profile_id):
     with connection() as db:
         return [dict(row) for row in db.execute("""
             SELECT tasks.*, notes.project FROM tasks
-            JOIN notes ON notes.id = tasks.note_id ORDER BY tasks.id DESC
-        """)]
+            JOIN notes ON notes.id = tasks.note_id WHERE notes.profile_id = ? ORDER BY tasks.id DESC
+        """, (profile_id,))]
 
 
-def update_task(task_id, title, owner, due_date, priority, completed):
+def update_task(profile_id, task_id, title, owner, due_date, priority, completed):
     with connection() as db:
         db.execute(
-            "UPDATE tasks SET title=?, owner=?, due_date=?, priority=?, completed=? WHERE id=?",
-            (title, owner, due_date, priority, int(completed), task_id),
+            """UPDATE tasks SET title=?, owner=?, due_date=?, priority=?, completed=?
+               WHERE id=? AND note_id IN (SELECT id FROM notes WHERE profile_id=?)""",
+            (title, owner, due_date, priority, int(completed), task_id, profile_id),
         )
 
 
-def delete_task(task_id):
+def delete_task(profile_id, task_id):
     with connection() as db:
-        db.execute("DELETE FROM tasks WHERE id=?", (task_id,))
+        db.execute("""DELETE FROM tasks WHERE id=? AND note_id IN
+                      (SELECT id FROM notes WHERE profile_id=?)""", (task_id, profile_id))
 
 
-def delete_note(note_id):
+def delete_note(profile_id, note_id):
     with connection() as db:
-        db.execute("DELETE FROM notes WHERE id=?", (note_id,))
+        db.execute("DELETE FROM notes WHERE id=? AND profile_id=?", (note_id, profile_id))

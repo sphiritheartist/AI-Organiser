@@ -1,6 +1,6 @@
 # AI Organiser
 
-A small Streamlit app that turns rough notes into a summary and reviewable action items. Saved tasks stay available across notes and app restarts. A dashboard, searchable history and daily plan help keep work organised.
+A small Streamlit app that turns rough notes into a summary and reviewable action items. Each local profile has its own saved notes and tasks. A dashboard, searchable history and daily plan help keep work organised.
 
 ## Portfolio demo
 
@@ -37,6 +37,7 @@ database.py            SQLite storage and task operations
 dashboard.py           Task counts and attention list
 task_tracker.py        Task filters, editing and CSV export
 note_search.py         Note search and project filtering
+profiles.py            Local welcome and workspace selection
 evaluate_samples.py    Live model evaluation on bundled samples
 evaluate_real_world.py Live evaluation on labelled messy notes
 evaluation/            Additional labelled examples
@@ -72,7 +73,11 @@ python -m venv .venv
 
 The `.env` file is optional. To use another downloaded local model, set `OLLAMA_MODEL` in it. If the file already exists, keep it and update the setting manually. Keep Ollama running while extracting notes.
 
-Open the local URL printed by Streamlit. Paste a sample file into **Capture notes**, extract, review the fields, then save. For an offline demonstration, expand **Try a sample without an API key** and select **Preview sample extraction**. These results are prepared examples and do not call the AI API.
+Open the local URL printed by Streamlit. At **Hi! Who are you?**, enter your name and optionally your role, then create a workspace. A new workspace starts empty. On a later visit, choose your existing profile and select **Open workspace**. Use **Switch workspace** in the sidebar to return to the welcome screen.
+
+Profiles and their notes and tasks are stored in the local SQLite database. No registration or password is required. Anyone with access to the app can choose any profile, so this is intended for a trusted local computer. Existing notes from before profiles were introduced are preserved under **Previous workspace**.
+
+Paste a sample file into **Capture notes**, extract, review the fields, then save. The original text, summary and actions are saved to the active workspace when you save the review. For an offline demonstration, expand **Try a sample without an API key** and select **Preview sample extraction**. These results are prepared examples and do not call the AI API.
 
 Use **Task tracker** to edit or complete tasks, filter by status, priority or project, and export the filtered list as CSV. **Due** means open tasks due today or earlier. **Daily plan** lists open tasks due by the selected date. **Note history** searches original notes and summaries and supports project filtering. Deleting a note also deletes its tasks.
 

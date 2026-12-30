@@ -9,13 +9,17 @@ import database as db
 from dashboard import render_dashboard
 from note_search import search_notes
 from ai_handler import ActionItem, ExtractionError, NoteExtraction, parse_notes
+from profiles import current_profile, profile_sidebar
 from sample_preview import SAMPLES, load_sample
 from task_tracker import render_tracker
 
 st.set_page_config(page_title="AI Organiser", page_icon="🗂️", layout="wide")
 db.init_db()
+profile = current_profile()
+profile_id = profile["id"]
+profile_sidebar(profile)
 st.title("AI Organiser")
-st.caption("Notes → reviewed actions → daily plan")
+st.caption(f"Welcome, {profile['name']}. Notes → reviewed actions → daily plan")
 if st.session_state.pop("saved_notice", False):
     st.success("Note and actions saved.")
 
@@ -24,7 +28,7 @@ overview, capture, tracker, planner, history = st.tabs(
 )
 
 with overview:
-    render_dashboard(db.list_tasks(), db.list_notes())
+    render_dashboard(db.list_tasks(profile_id), db.list_notes(profile_id))
 
 with capture:
     st.subheader("Capture notes")
@@ -90,7 +94,7 @@ with capture:
                     actions=[ActionItem(title=t.strip(), owner=o.strip() or None, due_date=d, priority=p)
                              for t, o, d, p in edited],
                 )
-                db.save_note(original, extraction)
+                db.save_note(profile_id, original, extraction)
                 del st.session_state["draft"]
                 st.session_state["saved_notice"] = True
                 st.rerun()
@@ -99,12 +103,12 @@ with capture:
             st.rerun()
 
 with tracker:
-    render_tracker()
+    render_tracker(profile_id)
 
 with planner:
     st.subheader("Daily plan")
     plan_date = st.date_input("Plan for", date.today(), key="plan_date").isoformat()
-    due_tasks = [t for t in db.list_tasks()
+    due_tasks = [t for t in db.list_tasks(profile_id)
                  if not t["completed"] and t["due_date"] and t["due_date"] <= plan_date]
     due_tasks.sort(key=lambda t: (t["due_date"], {"high": 0, "medium": 1, "low": 2}[t["priority"]]))
     st.caption("Open tasks due on or before the selected date, ordered by date and priority.")
@@ -115,7 +119,7 @@ with planner:
 
 with history:
     st.subheader("Saved notes")
-    notes = db.list_notes()
+    notes = db.list_notes(profile_id)
     search_col, project_col = st.columns([2, 1])
     query = search_col.text_input("Search notes", placeholder="Search text, summary or project")
     projects = sorted({note["project"] or "General" for note in notes})
@@ -131,5 +135,5 @@ with history:
             st.text(note["body"])
             confirm = st.checkbox("Confirm deletion of note and its tasks", key=f"note_confirm_{note['id']}")
             if st.button("Delete note", key=f"note_delete_{note['id']}", disabled=not confirm):
-                db.delete_note(note["id"])
+                db.delete_note(profile_id, note["id"])
                 st.rerun()
