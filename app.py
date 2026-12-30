@@ -18,6 +18,7 @@ from task_tracker import render_tracker
 
 def prepare_draft(body, source_name=None):
     st.session_state.pop("draft", None)
+    st.session_state.pop("extraction_failure", None)
     if not body.strip():
         st.warning("Enter some notes first.")
         return
@@ -25,7 +26,10 @@ def prepare_draft(body, source_name=None):
         with st.spinner("Extracting actions…"):
             result = parse_notes(body)
         st.session_state["draft"] = (body, result, uuid4().hex, source_name)
-    except (ValueError, ExtractionError) as exc:
+        st.session_state.pop("audio_draft", None)
+    except ExtractionError as exc:
+        st.session_state["extraction_failure"] = (body, source_name, str(exc), exc.retryable, exc.code)
+    except ValueError as exc:
         st.error(str(exc))
 
 st.set_page_config(page_title="AI Organiser", page_icon="🗂️", layout="wide")
@@ -54,6 +58,8 @@ with capture:
         st.caption("Explore prepared examples of the review workflow.")
         sample = st.selectbox("Example scenario", list(SAMPLES))
         if st.button("Load example"):
+            st.session_state.pop("extraction_failure", None)
+            st.session_state.pop("audio_draft", None)
             sample_body, sample_result = load_sample(sample)
             st.session_state["draft"] = (sample_body, sample_result, uuid4().hex, None)
             st.info("Prepared example loaded for review.")
@@ -101,12 +107,22 @@ with capture:
         if extract_audio and corrected.strip():
             prepare_draft(corrected, audio_name)
             if "draft" in st.session_state:
-                del st.session_state["audio_draft"]
                 st.rerun()
         elif extract_audio:
             st.warning("Enter a transcript first.")
         if st.button("Discard transcript"):
             del st.session_state["audio_draft"]
+            st.rerun()
+
+    if "extraction_failure" in st.session_state:
+        failed_body, failed_source, message, retryable, code = st.session_state["extraction_failure"]
+        st.error(message)
+        st.caption(f"Extraction reference · {code}")
+        if retryable and st.button("Retry extraction"):
+            prepare_draft(failed_body, failed_source)
+            st.rerun()
+        if st.button("Dismiss extraction error"):
+            del st.session_state["extraction_failure"]
             st.rerun()
 
     if "draft" in st.session_state:

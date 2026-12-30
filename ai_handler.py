@@ -34,6 +34,11 @@ class NoteExtraction(BaseModel):
 class ExtractionError(Exception):
     """An extraction request could not be completed."""
 
+    def __init__(self, message, *, retryable=True, code="extraction_failed"):
+        super().__init__(message)
+        self.retryable = retryable
+        self.code = code
+
 
 def parse_notes(notes: str) -> NoteExtraction:
     """Request and validate structured output from the local Ollama API."""
@@ -95,13 +100,19 @@ def parse_notes(notes: str) -> NoteExtraction:
             result = json.load(response)
     except HTTPError as exc:
         if exc.code == 404:
-            raise ExtractionError("Model not found. Run the Ollama pull command in the README.") from exc
-        raise ExtractionError("Ollama could not complete the request. Check its window and try again.") from exc
-    except (URLError, TimeoutError, OSError) as exc:
-        raise ExtractionError("Cannot reach Ollama. Start the local Ollama app and try again.") from exc
+            raise ExtractionError("Model not found. Run the Ollama pull command in the README.",
+                                  retryable=False, code="model_missing") from exc
+        if exc.code == 429 or exc.code >= 500:
+            raise ExtractionError("Ollama is busy or unavailable. Wait a moment and retry.", code="service_busy") from exc
+        raise ExtractionError(f"Ollama rejected the request (HTTP {exc.code}). Check the model configuration.",
+                              retryable=False, code="request_rejected") from exc
+    except (TimeoutError, URLError, OSError) as exc:
+        if isinstance(exc, TimeoutError) or isinstance(getattr(exc, "reason", None), TimeoutError):
+            raise ExtractionError("Ollama took too long to respond. Retry or use a smaller model.", code="timeout") from exc
+        raise ExtractionError("Cannot reach Ollama. Start the local Ollama app and retry.", code="unavailable") from exc
     except (ValueError, UnicodeError) as exc:
-        raise ExtractionError("Ollama returned an unreadable response. Try again.") from exc
+        raise ExtractionError("Ollama returned an unreadable response. Retry extraction.", code="invalid_response") from exc
     try:
         return NoteExtraction.model_validate_json(result["message"]["content"])
     except (KeyError, TypeError, ValidationError) as exc:
-        raise ExtractionError("The model returned incomplete data. Try extracting again.") from exc
+        raise ExtractionError("The model returned incomplete data. Retry extraction.", code="invalid_output") from exc

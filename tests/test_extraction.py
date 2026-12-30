@@ -2,7 +2,7 @@ import io
 import json
 import unittest
 from unittest.mock import patch
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 from ai_handler import ActionItem, ExtractionError, parse_notes
 
@@ -28,8 +28,23 @@ class ExtractionTests(unittest.TestCase):
 
     @patch("ai_handler.urlopen", side_effect=URLError("offline"))
     def test_local_server_unavailable(self, request):
-        with self.assertRaises(ExtractionError):
+        with self.assertRaises(ExtractionError) as error:
             parse_notes("Send the report.")
+        self.assertEqual(error.exception.code, "unavailable")
+        self.assertTrue(error.exception.retryable)
+
+    @patch("ai_handler.urlopen", side_effect=HTTPError("local", 404, "missing", {}, None))
+    def test_missing_model_is_not_retried(self, request):
+        with self.assertRaises(ExtractionError) as error:
+            parse_notes("Send the report.")
+        self.assertEqual(error.exception.code, "model_missing")
+        self.assertFalse(error.exception.retryable)
+
+    @patch("ai_handler.urlopen", side_effect=TimeoutError())
+    def test_timeout_is_reported(self, request):
+        with self.assertRaises(ExtractionError) as error:
+            parse_notes("Send the report.")
+        self.assertEqual(error.exception.code, "timeout")
 
     @patch("ai_handler.urlopen")
     def test_invalid_model_output(self, request):

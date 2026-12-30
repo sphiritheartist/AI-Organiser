@@ -7,10 +7,30 @@ from unittest.mock import patch
 from streamlit.testing.v1 import AppTest
 
 import database as db
+from ai_handler import ExtractionError
 from sample_preview import load_sample
 
 
 class CaptureTests(unittest.TestCase):
+    def test_retry_extraction_keeps_original_input(self):
+        original_path = db.DB_PATH
+        with tempfile.TemporaryDirectory() as folder:
+            try:
+                db.DB_PATH = Path(folder) / "test.db"
+                app = self.open_workspace()
+                _, result = load_sample("Team meeting")
+                with patch("ai_handler.parse_notes", side_effect=[ExtractionError("Try again"), result]) as parse:
+                    next(f for f in app.text_area if f.label == "Paste meeting notes or a transcript").set_value("Send report")
+                    next(b for b in app.button if b.label == "Extract with AI").click().run()
+                    next(b for b in app.button if b.label == "Retry extraction").click().run()
+                self.assertFalse(app.exception)
+                self.assertEqual(parse.call_count, 2)
+                self.assertEqual(parse.call_args.args, ("Send report",))
+                self.assertNotIn("extraction_failure", app.session_state)
+                self.assertIn("draft", app.session_state)
+            finally:
+                db.DB_PATH = original_path
+
     def test_edit_saved_summary(self):
         original_path = db.DB_PATH
         with tempfile.TemporaryDirectory() as folder:
