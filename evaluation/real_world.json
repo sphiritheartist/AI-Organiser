@@ -1,0 +1,22 @@
+[
+  {
+    "name": "Interrupted planning call",
+    "notes": "Project Atlas, quick call notes... the old mockups are fine. Maya will update the onboarding copy by 2027-04-12. Oh, and Leo needs to send the wireframes to Priya by 2027-04-14. We might revisit the logo, no decision yet.",
+    "expected": [["onboarding", "Maya", "2027-04-12"], ["wireframes", "Leo", "2027-04-14"]]
+  },
+  {
+    "name": "Unnamed speaker and recipient",
+    "notes": "Voice memo. I will email the agenda to Jordan. No date set. Priya will confirm the venue by 2027-05-03. Catering came up but we agreed nothing about it.",
+    "expected": [["agenda", null, null], ["venue", "Priya", "2027-05-03"]]
+  },
+  {
+    "name": "Ideas and completed work only",
+    "notes": "The release checklist is already done. We could try a newsletter poll someday, but nobody has decided. The dashboard looks good. No follow-up actions were assigned.",
+    "expected": []
+  },
+  {
+    "name": "Missing owner and date",
+    "notes": "Project Cedar standup. Someone needs to book a meeting room. Sam will draft the poll questions, deadline still unclear. We have not decided whether to make a video.",
+    "expected": [["room", null, null], ["poll", "Sam", null]]
+  }
+]
