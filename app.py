@@ -8,20 +8,30 @@ from openai import OpenAIError
 
 import database as db
 from ai_handler import ActionItem, NoteExtraction, parse_notes
+from sample_preview import SAMPLES, load_sample
 
 st.set_page_config(page_title="AI Organiser", page_icon="🗂️", layout="wide")
 db.init_db()
 st.title("AI Organiser")
 st.caption("Turn rough notes into a reviewed, persistent action plan.")
+if st.session_state.pop("saved_notice", False):
+    st.success("Note and actions saved.")
 
 capture, tracker, planner, history = st.tabs(["Capture notes", "Task tracker", "Daily plan", "Note history"])
 
 with capture:
     st.subheader("Capture notes")
+    with st.expander("Try a sample without an API key"):
+        sample = st.selectbox("Sample scenario", list(SAMPLES))
+        if st.button("Preview sample extraction"):
+            sample_body, sample_result = load_sample(sample)
+            st.session_state["draft"] = (sample_body, sample_result, uuid4().hex)
+            st.info("Showing a prepared example. No AI request was made.")
     with st.form("capture_form"):
         body = st.text_area("Paste meeting notes or a transcript", height=220)
         submitted = st.form_submit_button("Extract with AI")
     if submitted:
+        st.session_state.pop("draft", None)
         if not body.strip():
             st.warning("Enter some notes first.")
         else:
@@ -65,7 +75,8 @@ with capture:
                 )
                 db.save_note(original, extraction)
                 del st.session_state["draft"]
-                st.success("Note and actions saved.")
+                st.session_state["saved_notice"] = True
+                st.rerun()
         if st.button("Discard draft"):
             del st.session_state["draft"]
             st.rerun()
