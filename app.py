@@ -7,6 +7,7 @@ import streamlit as st
 
 import database as db
 from dashboard import render_dashboard
+from note_search import search_notes
 from ai_handler import ActionItem, ExtractionError, NoteExtraction, parse_notes
 from sample_preview import SAMPLES, load_sample
 from task_tracker import render_tracker
@@ -105,9 +106,15 @@ with planner:
 with history:
     st.subheader("Saved notes")
     notes = db.list_notes()
-    if not notes:
-        st.info("Saved notes will appear here.")
-    for note in notes:
+    search_col, project_col = st.columns([2, 1])
+    query = search_col.text_input("Search notes", placeholder="Search text, summary or project")
+    projects = sorted({note["project"] or "General" for note in notes})
+    project = project_col.selectbox("Note project", [None, *projects], format_func=lambda p: p or "All projects")
+    matches = search_notes(notes, query, project)
+    st.caption(f"{len(matches)} of {len(notes)} notes")
+    if not matches:
+        st.info("No matching notes." if notes else "Saved notes will appear here.")
+    for note in matches:
         with st.expander(f"Note {note['id']} · {note['project'] or 'General'} · {note['created_at']}"):
             st.write(note["summary"])
             st.text(note["body"])
