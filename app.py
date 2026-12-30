@@ -59,6 +59,7 @@ with capture:
             summary = st.text_area("Summary", value=extracted.summary)
             project = st.text_input("Project (optional)", value=extracted.project or "")
             edited = []
+            all_actions = []
             for i, action in enumerate(extracted.actions):
                 st.markdown(f"**Action {i + 1}**")
                 title = st.text_input("Task", value=action.title, key=f"{key}_title_{i}")
@@ -68,9 +69,17 @@ with capture:
                                         index=["low", "medium", "high"].index(action.priority),
                                         key=f"{key}_priority_{i}")
                 keep = st.checkbox("Include this action", value=True, key=f"{key}_keep_{i}")
+                all_actions.append(ActionItem(title=title, owner=owner or None, due_date=due, priority=priority))
                 if keep:
                     edited.append((title, owner, due, priority))
+            add = st.form_submit_button("Add another action")
             save = st.form_submit_button("Save note and actions")
+        if add:
+            all_actions.append(ActionItem(title="", owner=None, due_date=None, priority="medium"))
+            st.session_state["draft"] = (
+                original, NoteExtraction(summary=summary, project=project or None, actions=all_actions), key
+            )
+            st.rerun()
         if save:
             if not summary.strip() or any(not row[0].strip() for row in edited):
                 st.error("Summary and included task titles cannot be blank.")
