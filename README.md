@@ -82,6 +82,24 @@ Extract sends notes to the local Ollama service on port 11434. If it cannot be r
 
 After extracting a note, run `ollama ps` to see whether the loaded model is using GPU or CPU memory. Performance depends on the available hardware and runtime.
 
+## Keep Streamlit running on Windows
+
+The usual launch command runs Streamlit in the terminal. Closing that terminal or pressing Ctrl+C stops the server. Closing the browser tab alone does not stop it.
+
+To run it in the background, open PowerShell in the project folder and run
+
+~~~powershell
+$project = (Get-Location).Path
+$python = Join-Path $project ".venv\Scripts\python.exe"
+Start-Process -FilePath $python -ArgumentList "-m streamlit run app.py --server.headless true" -WorkingDirectory $project -WindowStyle Hidden
+~~~
+
+Open [http://localhost:8501](http://localhost:8501). Start only one instance on that port. This background process can still stop if Windows restarts, you sign out, or the process fails. For troubleshooting, use the foreground command in Quick setup to see the output.
+
+For automatic startup, create a task in **Windows Task Scheduler** with an **At log on** trigger. Set the program to the full path of the project's `.venv\Scripts\python.exe`, the arguments to `-m streamlit run app.py --server.headless true`, and **Start in** to the full project folder. In the task settings, enable restart on failure and choose a retry interval. Test the task with **Run** after stopping any existing Streamlit instance.
+
+The computer must be awake for the app to be available. Ollama also needs to be running for live extraction. The sample preview works without Ollama. See the [Streamlit run guide](https://docs.streamlit.io/develop/concepts/architecture/run-your-app).
+
 ## Design decisions
 
 - Streamlit keeps the interface and development setup small.
