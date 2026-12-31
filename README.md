@@ -6,6 +6,8 @@ A small Streamlit app that turns rough notes into a summary and reviewable actio
 
 Watch the [captioned walkthrough](docs/ai-organiser-demo.mp4) or read the [demo script and interview talking points](docs/portfolio.md). The video uses screenshots of fictional sample data and has no spoken audio.
 
+The screenshots and walkthrough show an earlier capture layout. The current screen lets you choose a single input type and displays source hints during review.
+
 ## Screenshots
 
 ### Dashboard
@@ -82,9 +84,9 @@ Open the local URL printed by Streamlit. At **Hi! Who are you?**, enter your nam
 
 Profiles and their notes and tasks are stored in the local SQLite database. No registration or password is required. Anyone with access to the app can choose any profile, so this is intended for a trusted local computer. Existing notes from before profiles were introduced are preserved under **Previous workspace**.
 
-Paste a note into **Capture notes**, extract, review the fields, then save. The original text, summary and actions are saved to the active workspace when you save the review. To explore the workflow, expand **Example library** and select **Load example**. These examples contain prepared results.
+In **Capture notes**, choose **Paste text**, enter a note, and select **Extract with AI**. Review the fields, then save. The original text, summary and actions are saved to the active workspace when you save the review. To explore the workflow, expand **Example library** and select **Load example**. These examples contain prepared results.
 
-Upload a text-based PDF or UTF-8 `.txt` transcript in **Capture notes**, then select **Extract uploaded document**. Review and save the result as usual. The workspace stores the extracted text and source filename. It does not retain the original file.
+Choose **PDF or text file** in **Capture notes**, upload a text-based PDF or UTF-8 `.txt` transcript, then select **Extract uploaded document**. Review and save the result as usual. The workspace stores the extracted text and source filename. It does not retain the original file.
 
 Pasted voice transcripts work the same way. For audio recordings, install the optional transcription dependency from the project folder
 
@@ -92,7 +94,7 @@ Pasted voice transcripts work the same way. For audio recordings, install the op
 .\.venv\Scripts\python.exe -m pip install -r requirements-audio.txt
 ~~~
 
-Restart the organiser after installation. In **Capture notes**, upload a WAV, MP3, M4A, OGG or FLAC file and select **Transcribe audio**. Review the transcript, then extract and review the actions. The first transcription downloads the multilingual Whisper base model. Later transcriptions run locally. The app saves the reviewed transcript and filename, not the recording.
+Restart the organiser after installation. In **Capture notes**, choose **Audio recording**, upload a WAV, MP3, M4A, OGG or FLAC file and select **Transcribe audio**. Review the transcript, then extract and review the actions. The first transcription downloads the multilingual Whisper base model. Later transcriptions run locally. The app saves the reviewed transcript and filename, not the recording.
 
 Uploads are limited to 20 MB. Audio must be at most 30 minutes, and extracted text must be at most 100,000 characters. Password-protected PDFs are unsupported.
 
@@ -121,11 +123,15 @@ The download script retrieves the [Sherpa-ONNX speaker models](https://github.co
 
 The app resolves supported English phrases such as “tomorrow”, “in two weeks”, “Friday”, “next Friday” and dates with a year. “Next Friday” means Friday in the next calendar week. A bare weekday means its next occurrence, including today. Ambiguous dates such as “03/04/2027” or “soon” remain blank for review.
 
+If the model returns an unusable date phrase, the app can recover an ISO date from a uniquely matching clause. It leaves conflicting matches and notes with correction wording unresolved. Check dates before saving, as keyword matching can associate a date with the wrong action.
+
 Use **Task tracker** to edit or complete tasks, filter by status, priority or project, and export the filtered list as CSV. **Due** means open tasks due today or earlier. **Daily plan** lists open tasks due by the selected date. **Note history** searches original notes and summaries and supports project filtering. Deleting a note also deletes its tasks.
 
 Open a saved note in **Note history** and select **Edit summary** to revise its summary. Saving the summary leaves the original text and tasks unchanged.
 
 The dashboard highlights overdue and upcoming work. During extraction review, you can correct fields and add missing action items before saving.
+
+Review also shows a possible source excerpt when words in the action match the note. This is a keyword-based hint, and it may miss context or point to the wrong sentence. Check the original note when deciding whether to include an action. Processing indicators show when a file is being read, audio is being transcribed, or actions are being extracted.
 
 Extract sends notes to the local Ollama service on port 11434. If it cannot be reached, open Ollama and try again. If the model is missing, run the pull command above. The database is stored locally beside the app.
 
@@ -188,6 +194,14 @@ GitHub Actions runs the test suite on pushes and pull requests. To evaluate a ru
 
 The evaluator reports keyword-based precision, recall and F1 alongside owner and date checks. Results can vary between runs and the small sample set is not a comprehensive accuracy benchmark. Use `--help` for options, including an optional minimum F1 threshold.
 
+Run selected labelled cases and inspect the returned actions with
+
+```powershell
+.\.venv\Scripts\python.exe evaluate_real_world.py --case "Rescheduled deliverable" --details
+```
+
+Repeat `--case` to select multiple cases. The labelled set includes reassignment, changed deadlines and tentative ideas. Keyword scores measure action-topic matches, so review owners and dates separately.
+
 If extraction fails, the app explains the problem. Temporary failures offer **Retry extraction** using the original input. A missing model needs to be installed before submitting again.
 
 For additional messy-note cases, run
@@ -225,6 +239,7 @@ AI can produce a well-formed answer and still misunderstand the notes. These are
 | Qwen3 4B returned “I” for an unnamed speaker. | The app now treats “I” and “Me” as missing owners. |
 | A later messy-note test matched the expected tasks but missed one owner across six actions. | We kept the review step so users can correct the owner before saving. |
 | In a synthetic audio test, Whisper heard “Myon” when the recording said “Maya”. | The transcript is editable before action extraction. Check names against the recording. |
+| In two local model checks, the model returned malformed date phrases such as “2:04” for a dated task. | The app now looks for a uniquely matching ISO date in the action's clause. Both dates were recovered in a follow-up check. Review the result before saving. |
 
 The model now uses a temperature of zero to reduce variation. Results can still change, so check the summary, owners and dates before saving.
 
