@@ -201,6 +201,18 @@ def restore_deleted(profile_id, kind, item_id):
         raise ValueError("Unknown item type.")
 
 
+def purge_deleted(profile_id, kind, item_id):
+    """Permanently remove an already-deleted item from this workspace."""
+    with connection() as db:
+        if kind == "note":
+            return db.execute("DELETE FROM notes WHERE id=? AND profile_id=? AND deleted_at IS NOT NULL",
+                              (item_id, profile_id)).rowcount == 1
+        if kind == "task":
+            return db.execute("""DELETE FROM tasks WHERE id=? AND deleted_at IS NOT NULL AND note_id IN
+                (SELECT id FROM notes WHERE profile_id=? AND deleted_at IS NULL)""", (item_id, profile_id)).rowcount == 1
+        raise ValueError("Unknown item type.")
+
+
 def export_workspace(profile_id):
     """Read a consistent snapshot of the active workspace, excluding the recycle bin."""
     with connection() as db:

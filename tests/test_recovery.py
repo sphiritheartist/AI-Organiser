@@ -39,6 +39,15 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(db.list_trash(other), ([], []))
         self.assertFalse(db.restore_deleted(other, "note", self.note))
 
+    def test_permanent_deletion_requires_trash_and_correct_workspace(self):
+        other = db.create_profile("Other")
+        self.assertFalse(db.purge_deleted(self.profile, "note", self.note))
+        db.delete_note(self.profile, self.note)
+        self.assertFalse(db.purge_deleted(other, "note", self.note))
+        self.assertTrue(db.purge_deleted(self.profile, "note", self.note))
+        self.assertFalse(db.restore_deleted(self.profile, "note", self.note))
+        self.assertEqual(db.list_tasks(self.profile), [])
+
     def test_backup_round_trip_creates_new_workspace_and_excludes_trash(self):
         tasks = db.list_tasks(self.profile)
         db.update_task(self.profile, tasks[0]["id"], tasks[0]["title"], tasks[0]["owner"],

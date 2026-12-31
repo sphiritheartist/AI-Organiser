@@ -38,6 +38,14 @@ def render_recovery(profile_id):
                     if db.restore_deleted(profile_id, kind, item["id"]):
                         st.session_state["recovery_notice"] = "Item restored."
                     st.rerun()
+                with st.popover("Permanently delete", key=f"purge_popover_{kind}_{item['id']}"):
+                    st.warning("This cannot be undone. Deleting a note also removes all its tasks.")
+                    confirmed = st.checkbox("I understand this is permanent", key=f"purge_confirm_{kind}_{item['id']}")
+                    if st.button("Delete permanently", key=f"purge_{kind}_{item['id']}", disabled=not confirmed):
+                        if db.purge_deleted(profile_id, kind, item["id"]):
+                            st.session_state.pop("undo_item", None)
+                            st.session_state["recovery_notice"] = "Item permanently deleted."
+                        st.rerun()
 
     st.markdown("### Download a backup")
     st.caption("Includes active notes and tasks for this workspace. Deleted items and original uploaded files are excluded.")
