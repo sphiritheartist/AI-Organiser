@@ -16,6 +16,18 @@ def task_metrics(tasks, today=None):
     }
 
 
+def next_tasks(tasks, today=None, limit=5):
+    """Rank overdue and due-today work first, followed by high-priority work."""
+    today = (today or date.today()).isoformat()
+    priority = {"high": 0, "medium": 1, "low": 2}
+    candidates = [t for t in tasks if not t["completed"] and
+                  ((t["due_date"] and t["due_date"] <= today) or t["priority"] == "high")]
+    return sorted(candidates, key=lambda t: (
+        0 if t["due_date"] and t["due_date"] < today else 1 if t["due_date"] == today else 2,
+        t["due_date"] or "9999", priority[t["priority"]], t["title"].casefold(),
+    ))[:limit]
+
+
 def render_dashboard(tasks, notes):
     st.subheader("Overview")
     st.caption("A snapshot of your saved work. Due dates use your local calendar.")
@@ -28,17 +40,18 @@ def render_dashboard(tasks, notes):
             st.metric(label, counts[key])
 
     today = date.today().isoformat()
-    urgent = sorted(
-        (task for task in tasks if not task["completed"] and task["due_date"] and task["due_date"] <= today),
-        key=lambda task: (task["due_date"], {"high": 0, "medium": 1, "low": 2}[task["priority"]]),
-    )
-    st.markdown("### Needs attention")
+    urgent = next_tasks(tasks)
+    st.markdown("### Next up")
+    st.caption("Up to five overdue, due-today or high-priority tasks. Manage all tasks in Task tracker.")
     if not urgent:
-        st.info("No open tasks are due today or overdue. Add a due date in Task tracker to schedule work.")
+        st.info("No tasks need immediate attention. Add dates or priorities in Task tracker.")
     for task in urgent:
-        colour = {"high": "red", "medium": "orange", "low": "green"}[task["priority"]]
-        st.markdown(f"**{task['title']}** · :{colour}[{task['priority'].title()}] · "
-                    f"{task['due_date']} · {task['owner'] or 'Unassigned'}")
+        due = task["due_date"]
+        timing = "Overdue" if due and due < today else "Due today" if due == today else "Upcoming" if due else "No date"
+        with st.container(border=True):
+            st.markdown(f"**{task['title']}**")
+            st.caption(f"{timing} · {due or 'Unscheduled'} · {task['priority'].title()} priority · "
+                       f"{task['owner'] or 'Unassigned'} · {task['project'] or 'General'}")
 
     st.markdown("### Recent notes")
     if not notes:
