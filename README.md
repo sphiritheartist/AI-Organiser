@@ -129,6 +129,14 @@ Use **Task tracker** to edit or complete tasks, filter by status, priority or pr
 
 Open a saved note in **Note history** and select **Edit summary** to revise its summary. Saving the summary leaves the original text and tasks unchanged.
 
+### Recovery and workspace backups
+
+Deleting a note or task moves it to **Recovery**. Use **Undo deletion** immediately, or restore it later from the deleted items list. Restoring a note also restores its tasks, except tasks separately deleted earlier. Items remain in recovery until you explicitly confirm permanent deletion.
+
+Use **Download workspace backup** in **Recovery** to save a JSON copy of the active workspace. It includes active notes, task details and completion status. Deleted items, original uploaded files and other workspaces are excluded. Restore deleted items first if you want them included.
+
+To restore, choose the JSON file in **Recovery** or **Restore a workspace backup** on the welcome screen. Review the counts and enter a new workspace name. Restore creates a separate workspace and leaves existing workspaces unchanged. Backups contain your note text, so store them somewhere private. Files are limited to 20 MB.
+
 The dashboard highlights overdue and upcoming work. During extraction review, you can correct fields and add missing action items before saving.
 
 The **Next up** dashboard section prioritises overdue tasks, tasks due today and high-priority work. Each entry shows its timing, owner and project.
