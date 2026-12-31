@@ -21,6 +21,8 @@ class CaptureTests(unittest.TestCase):
             try:
                 db.DB_PATH = Path(folder) / "test.db"
                 app = self.open_workspace()
+                app.session_state["workspace_tab"] = "AI performance"
+                app.run()
                 report = run_benchmark(["local"], ["Ideas and completed work only"],
                     extractor=lambda notes, model: NoteExtraction(summary="No tasks", project=None, actions=[]))
                 with patch("evaluation_service.REPORT_DIR", Path(folder) / "reports"), \
