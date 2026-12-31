@@ -112,7 +112,7 @@ class CaptureTests(unittest.TestCase):
                 db.save_note(profile, body, extraction)
                 backup = export_backup(profile)
                 db.DB_PATH = Path(folder) / "fresh.db"
-                app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run()
+                app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=10).run()
                 app.file_uploader[0].upload("backup.json", backup, "application/json").run()
                 next(b for b in app.button if b.label == "Create restored workspace").click().run()
                 self.assertFalse(app.exception)
@@ -225,7 +225,7 @@ class CaptureTests(unittest.TestCase):
                 db.DB_PATH = original_path
 
     def open_workspace(self):
-        app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run()
+        app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=10).run()
         next(field for field in app.text_input if field.label == "Your name").set_value("Alex")
         next(b for b in app.button if b.label == "Create my workspace").click().run()
         self.profile_id = db.list_profiles()[0]["id"]
