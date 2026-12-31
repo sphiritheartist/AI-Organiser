@@ -1,5 +1,6 @@
 import unittest
 from io import BytesIO
+from unittest.mock import patch
 
 from pypdf import PdfWriter
 
@@ -51,3 +52,15 @@ class DocumentTests(unittest.TestCase):
                               ("large.txt", b"x" * (MAX_FILE_BYTES + 1))]:
             with self.subTest(name=name), self.assertRaises(ValueError):
                 read_document(name, content)
+
+    @patch("ocr_reader.read_scanned_pages", return_value={0: "Scanned meeting notes"})
+    def test_ocr_is_opt_in_for_image_only_pages(self, ocr):
+        writer = PdfWriter()
+        writer.add_blank_page(width=100, height=100)
+        content = BytesIO()
+        writer.write(content)
+        with self.assertRaisesRegex(ValueError, "OCR"):
+            read_document("scan.pdf", content.getvalue())
+        ocr.assert_not_called()
+        self.assertEqual(read_document("scan.pdf", content.getvalue(), use_ocr=True), "Scanned meeting notes")
+        ocr.assert_called_once_with(content.getvalue(), [0])

@@ -71,14 +71,16 @@ with capture:
 
     with st.form("document_form"):
         document = st.file_uploader("Upload a PDF or text transcript", type=["pdf", "txt"])
-        st.caption("Text-based PDFs and UTF-8 transcripts, up to 20 MB. Scans need OCR first.")
+        use_ocr = st.checkbox("Read scanned PDF pages with OCR", help="Requires the optional OCR dependencies.")
+        st.caption("PDFs and UTF-8 transcripts, up to 20 MB. OCR runs locally on image-only pages.")
         upload = st.form_submit_button("Extract uploaded document")
     if upload:
         if document is None:
             st.warning("Choose a PDF or text file first.")
         else:
             try:
-                text = read_document(document.name, document.getvalue())
+                with st.spinner("Reading document…"):
+                    text = read_document(document.name, document.getvalue(), use_ocr=use_ocr)
             except ValueError as exc:
                 st.error(str(exc))
             else:

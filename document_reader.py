@@ -9,7 +9,7 @@ MAX_FILE_BYTES = 20 * 1024 * 1024
 MAX_TEXT_CHARS = 100_000
 
 
-def read_document(filename: str, content: bytes) -> str:
+def read_document(filename: str, content: bytes, use_ocr: bool = False) -> str:
     if not content:
         raise ValueError("The uploaded file is empty.")
     if len(content) > MAX_FILE_BYTES:
@@ -20,11 +20,18 @@ def read_document(filename: str, content: bytes) -> str:
             reader = PdfReader(BytesIO(content))
             if reader.is_encrypted:
                 raise ValueError("Password-protected PDFs are not supported. Upload an unlocked copy.")
-            text = "\n\n".join(page.extract_text() or "" for page in reader.pages)
+            pages = [page.extract_text() or "" for page in reader.pages]
         except (PdfReadError, OSError, KeyError, TypeError) as exc:
             raise ValueError("Could not read this PDF. Check that it is a valid document.") from exc
+        if use_ocr:
+            missing = [index for index, page in enumerate(pages) if not page.strip()]
+            if missing:
+                from ocr_reader import read_scanned_pages
+                for index, scanned_text in read_scanned_pages(content, missing).items():
+                    pages[index] = scanned_text
+        text = "\n\n".join(pages)
         if not text.strip():
-            raise ValueError("No selectable text was found. Scanned PDFs need OCR first.")
+            raise ValueError("No selectable text was found. Enable OCR for scanned pages.")
     elif extension == ".txt":
         try:
             text = content.decode("utf-8-sig")
