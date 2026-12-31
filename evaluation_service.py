@@ -111,7 +111,7 @@ def report_markdown(report):
         return f"{value:.1%}" if value is not None else "—"
 
     lines = ["# AI Organiser evaluation", "", f"Created (UTC) · {report['created_at']}",
-             f"Source · {report['source']}", "", "| Model | Cases passed | Precision | Recall | F1 | Owner | Date | Mean seconds |",
+             f"Source · {report['source']}", "", "| Model | Completed cases | Precision | Recall | F1 | Owner | Date | Mean seconds |",
              "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
     for model in report["models"]:
         s = model["summary"]

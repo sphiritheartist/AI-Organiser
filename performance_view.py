@@ -19,7 +19,7 @@ def render_report(report):
     rows = []
     for model in report["models"]:
         s = model["summary"]
-        rows.append({"Model": model["model"], "Cases passed": f"{s['successful']}/{s['cases']}",
+        rows.append({"Model": model["model"], "Completed cases": f"{s['successful']}/{s['cases']}",
                      "Precision": percent(s["precision"]), "Recall": percent(s["recall"]), "F1": percent(s["f1"]),
                      "Owner accuracy": percent(s["owner_accuracy"]), "Date accuracy": percent(s["date_accuracy"]),
                      "Mean seconds": s["mean_seconds"], "Unmatched output": s["unmatched_output"], "Missed": s["missed"]})
