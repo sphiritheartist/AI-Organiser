@@ -40,6 +40,9 @@ note_search.py         Note search and project filtering
 profiles.py            Local welcome and workspace selection
 document_reader.py     PDF and text transcript import
 audio_reader.py        Local speech transcription
+ocr_reader.py          Local OCR for image-only PDF pages
+speaker_reader.py      Optional speaker labels and transcript alignment
+date_resolver.py       Supported date phrase conversion
 evaluate_samples.py    Live model evaluation on bundled samples
 evaluate_real_world.py Live evaluation on labelled messy notes
 evaluation/            Additional labelled examples
@@ -91,7 +94,32 @@ Pasted voice transcripts work the same way. For audio recordings, install the op
 
 Restart the organiser after installation. In **Capture notes**, upload a WAV, MP3, M4A, OGG or FLAC file and select **Transcribe audio**. Review the transcript, then extract and review the actions. The first transcription downloads the multilingual Whisper base model. Later transcriptions run locally. The app saves the reviewed transcript and filename, not the recording.
 
-Uploads are limited to 20 MB. Audio must be at most 30 minutes, and extracted text must be at most 100,000 characters. Scanned PDFs need OCR first. Password-protected PDFs are unsupported.
+Uploads are limited to 20 MB. Audio must be at most 30 minutes, and extracted text must be at most 100,000 characters. Password-protected PDFs are unsupported.
+
+### Scanned PDFs
+
+Install the optional OCR dependencies from the project folder
+
+~~~powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-ocr.txt
+~~~
+
+Restart the organiser, upload the PDF, and select **Read scanned PDF pages with OCR**. OCR runs on pages with no selectable text, up to 20 such pages per upload. Check the extracted text during review. Pages containing a mix of text and images use their selectable text.
+
+### Speaker labels
+
+For audio with multiple voices, install the optional speaker tools after installing the audio dependencies
+
+~~~powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-speakers.txt
+.\.venv\Scripts\python.exe tools/download_speaker_models.py
+~~~
+
+The download script retrieves the [Sherpa-ONNX speaker models](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-segmentation-models) into `.runtime/speaker-models`. Restart the organiser and select **Label different speakers** when transcribing. Labels such as Speaker 1 group voices within a recording. They do not identify people by name. Correct labels and names in the transcript review.
+
+### Date handling
+
+The app resolves supported English phrases such as “tomorrow”, “in two weeks”, “Friday”, “next Friday” and dates with a year. “Next Friday” means Friday in the next calendar week. A bare weekday means its next occurrence, including today. Ambiguous dates such as “03/04/2027” or “soon” remain blank for review.
 
 Use **Task tracker** to edit or complete tasks, filter by status, priority or project, and export the filtered list as CSV. **Due** means open tasks due today or earlier. **Daily plan** lists open tasks due by the selected date. **Note history** searches original notes and summaries and supports project filtering. Deleting a note also deletes its tasks.
 
@@ -203,11 +231,11 @@ The model now uses a temperature of zero to reduce variation. Results can still 
 ### Current limitations
 
 - **Audio transcripts can contain mistakes.** Check names and dates in the transcript before extracting actions. Speaker identification is not included.
-- **Scanned PDFs need OCR first.** The app reads selectable text from PDFs.
+- **OCR can misread scans.** Review the extracted text before saving.
 - **Evaluation coverage is small.** The examples help catch mistakes, but they cannot show how the model will perform on every kind of note.
 
 ## Future improvements
 
 - Expand the evaluation set with longer notes and more date expressions.
-- Add OCR for scanned PDFs.
-- Explore speaker labels for multi-person audio recordings.
+- Improve OCR for mixed-layout pages and additional languages.
+- Improve speaker labeling for overlapping voices.
