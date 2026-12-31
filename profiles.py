@@ -2,6 +2,7 @@
 import streamlit as st
 
 import database as db
+from recovery import render_restore
 
 
 def current_profile():
@@ -31,6 +32,9 @@ def current_profile():
         if st.button("Open workspace"):
             st.session_state["active_profile"] = selected_id
             st.rerun()
+    with st.expander("Restore a workspace backup"):
+        st.caption("Create a workspace from a previously downloaded backup.")
+        render_restore(open_after_restore=True)
     st.info("Profiles are stored on this computer. Anyone using this app can select a profile.")
     st.stop()
 
@@ -42,6 +46,7 @@ def profile_sidebar(profile):
             st.caption(profile["role"])
         if st.button("Switch workspace"):
             for key in ("active_profile", "draft", "draft_note_id", "audio_draft", "extraction_failure", "saved_notice",
-                        "summary_notice", "note_edit_notice", "editing_note", "editing_full_note", "plan_date"):
+                        "summary_notice", "note_edit_notice", "editing_note", "editing_full_note", "plan_date",
+                        "undo_item", "recovery_notice"):
                 st.session_state.pop(key, None)
             st.rerun()

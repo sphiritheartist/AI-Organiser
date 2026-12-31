@@ -12,6 +12,7 @@ from ai_handler import ActionItem, ExtractionError, NoteExtraction, parse_notes
 from audio_reader import transcribe_audio
 from document_reader import read_document
 from profiles import current_profile, profile_sidebar
+from recovery import render_recovery, show_undo
 from sample_preview import SAMPLES, load_sample
 from source_context import suggest_excerpt
 from review_checks import action_warnings, duplicate_matches, normalize_title
@@ -54,9 +55,12 @@ if st.session_state.pop("summary_notice", False):
     st.success("Note summary updated.")
 if st.session_state.pop("note_edit_notice", False):
     st.success("Note updated. Existing tasks were kept.")
+if notice := st.session_state.pop("recovery_notice", None):
+    st.success(notice)
+show_undo(profile_id)
 
-overview, capture, tracker, planner, history = st.tabs(
-    ["Dashboard", "Capture notes", "Task tracker", "Daily plan", "Note history"]
+overview, capture, tracker, planner, history, recovery = st.tabs(
+    ["Dashboard", "Capture notes", "Task tracker", "Daily plan", "Note history", "Recovery"]
 )
 
 with overview:
@@ -332,5 +336,9 @@ with history:
                     st.rerun()
             confirm = st.checkbox("Confirm deletion of note and its tasks", key=f"note_confirm_{note['id']}")
             if st.button("Delete note", key=f"note_delete_{note['id']}", disabled=not confirm):
-                db.delete_note(profile_id, note["id"])
+                if db.delete_note(profile_id, note["id"]):
+                    st.session_state["undo_item"] = ("note", note["id"])
                 st.rerun()
+
+with recovery:
+    render_recovery(profile_id)

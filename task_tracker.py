@@ -76,5 +76,6 @@ def render_tracker(profile_id):
             st.rerun()
     confirm = st.checkbox("Confirm deletion", key=f"delete_confirm_{selected}")
     if st.button("Delete task", key=f"delete_{selected}", disabled=not confirm):
-        db.delete_task(profile_id, selected)
+        if db.delete_task(profile_id, selected):
+            st.session_state["undo_item"] = ("task", selected)
         st.rerun()

@@ -9,9 +9,66 @@ from streamlit.testing.v1 import AppTest
 import database as db
 from ai_handler import ExtractionError
 from sample_preview import load_sample
+from workspace_backup import export_backup
 
 
 class CaptureTests(unittest.TestCase):
+    def test_deleted_note_can_be_undone(self):
+        original_path = db.DB_PATH
+        with tempfile.TemporaryDirectory() as folder:
+            try:
+                db.DB_PATH = Path(folder) / "test.db"
+                app = self.open_workspace()
+                next(b for b in app.button if b.label == "Load example").click().run()
+                next(b for b in app.button if b.label == "Save note and actions").click().run()
+                next(c for c in app.checkbox if c.label == "Confirm deletion of note and its tasks").check().run()
+                next(b for b in app.button if b.label == "Delete note").click().run()
+                self.assertEqual(db.list_notes(self.profile_id), [])
+                next(b for b in app.button if b.label == "Undo deletion").click().run()
+                self.assertFalse(app.exception)
+                self.assertEqual(len(db.list_notes(self.profile_id)), 1)
+                self.assertEqual(len(db.list_tasks(self.profile_id)), 2)
+            finally:
+                db.DB_PATH = original_path
+
+    def test_backup_restore_creates_separate_workspace(self):
+        original_path = db.DB_PATH
+        with tempfile.TemporaryDirectory() as folder:
+            try:
+                db.DB_PATH = Path(folder) / "test.db"
+                app = self.open_workspace()
+                next(b for b in app.button if b.label == "Load example").click().run()
+                next(b for b in app.button if b.label == "Save note and actions").click().run()
+                app.file_uploader[0].upload("backup.json", export_backup(self.profile_id), "application/json").run()
+                next(f for f in app.text_input if f.label == "New workspace name").set_value("Restored")
+                next(b for b in app.button if b.label == "Create restored workspace").click().run()
+                self.assertFalse(app.exception)
+                restored = next(p for p in db.list_profiles() if p["name"] == "Restored")
+                self.assertEqual(len(db.list_notes(restored["id"])), 1)
+                self.assertEqual(len(db.list_notes(self.profile_id)), 1)
+            finally:
+                db.DB_PATH = original_path
+
+    def test_restore_from_welcome_screen(self):
+        original_path = db.DB_PATH
+        with tempfile.TemporaryDirectory() as folder:
+            try:
+                db.DB_PATH = Path(folder) / "source.db"
+                db.init_db()
+                profile = db.create_profile("Alex")
+                body, extraction = load_sample("Team meeting")
+                db.save_note(profile, body, extraction)
+                backup = export_backup(profile)
+                db.DB_PATH = Path(folder) / "fresh.db"
+                app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run()
+                app.file_uploader[0].upload("backup.json", backup, "application/json").run()
+                next(b for b in app.button if b.label == "Create restored workspace").click().run()
+                self.assertFalse(app.exception)
+                restored = app.session_state["active_profile"]
+                self.assertEqual(len(db.list_tasks(restored)), 2)
+            finally:
+                db.DB_PATH = original_path
+
     def test_duplicate_requires_explicit_override(self):
         original_path = db.DB_PATH
         with tempfile.TemporaryDirectory() as folder:
