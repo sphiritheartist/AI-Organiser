@@ -2,12 +2,34 @@
   {
     "name": "Interrupted planning call",
     "notes": "Project Atlas, quick call notes... the old mockups are fine. Maya will update the onboarding copy by 2027-04-12. Oh, and Leo needs to send the wireframes to Priya by 2027-04-14. We might revisit the logo, no decision yet.",
-    "expected": [["onboarding", "Maya", "2027-04-12"], ["wireframes", "Leo", "2027-04-14"]]
+    "expected": [
+      [
+        "onboarding",
+        "Maya",
+        "2027-04-12"
+      ],
+      [
+        "wireframes",
+        "Leo",
+        "2027-04-14"
+      ]
+    ]
   },
   {
     "name": "Unnamed speaker and recipient",
     "notes": "Voice memo. I will email the agenda to Jordan. No date set. Priya will confirm the venue by 2027-05-03. Catering came up but we agreed nothing about it.",
-    "expected": [["agenda", null, null], ["venue", "Priya", "2027-05-03"]]
+    "expected": [
+      [
+        "agenda",
+        null,
+        null
+      ],
+      [
+        "venue",
+        "Priya",
+        "2027-05-03"
+      ]
+    ]
   },
   {
     "name": "Ideas and completed work only",
@@ -17,26 +39,145 @@
   {
     "name": "Missing owner and date",
     "notes": "Project Cedar standup. Someone needs to book a meeting room. Sam will draft the poll questions, deadline still unclear. We have not decided whether to make a video.",
-    "expected": [["room", null, null], ["poll", "Sam", null]]
+    "expected": [
+      [
+        "room",
+        null,
+        null
+      ],
+      [
+        "poll",
+        "Sam",
+        null
+      ]
+    ]
   },
   {
     "name": "Two people with similar responsibilities",
     "notes": "Release handover: Amira will review the release checklist by 2027-06-04. Ben will send the release notes to Amira by 2027-06-05. The old checklist is archived already.",
-    "expected": [["checklist", "Amira", "2027-06-04"], ["release notes", "Ben", "2027-06-05"]]
+    "expected": [
+      [
+        "checklist",
+        "Amira",
+        "2027-06-04"
+      ],
+      [
+        "release notes",
+        "Ben",
+        "2027-06-05"
+      ]
+    ]
   },
   {
     "name": "Ambiguous deadline",
     "notes": "Nora should prepare the budget estimate sometime soon. Please reserve the training room by 2027-07-09. We might add another workshop if there is interest.",
-    "expected": [["budget", "Nora", null], ["room", null, "2027-07-09"]]
+    "expected": [
+      [
+        "budget",
+        "Nora",
+        null
+      ],
+      [
+        "room",
+        null,
+        "2027-07-09"
+      ]
+    ]
   },
   {
     "name": "Completed task followed by new request",
     "notes": "The invoice was sent yesterday. Dev, please reconcile the payment log by 2027-08-11. The team discussed switching tools and will decide later.",
-    "expected": [["payment log", "Dev", "2027-08-11"]]
+    "expected": [
+      [
+        "payment log",
+        "Dev",
+        "2027-08-11"
+      ]
+    ]
   },
   {
     "name": "Short informal handoff",
     "notes": "Quick handoff: update the contact list, no owner yet. Iris will review the draft proposal by 2027-09-02. The office move is still just an idea.",
-    "expected": [["contact list", null, null], ["proposal", "Iris", "2027-09-02"]]
+    "expected": [
+      [
+        "contact list",
+        null,
+        null
+      ],
+      [
+        "proposal",
+        "Iris",
+        "2027-09-02"
+      ]
+    ]
+  },
+  {
+    "name": "Rescheduled deliverable",
+    "notes": "Project Harbor handoff. Jules will send the brief by 2027-10-12. Correction: the brief is due 2027-10-15 instead. Ada will book the venue by 2027-10-10. The travel booking is cancelled, so do not arrange it.",
+    "expected": [
+      [
+        "brief",
+        "Jules",
+        "2027-10-15"
+      ],
+      [
+        "venue",
+        "Ada",
+        "2027-10-10"
+      ]
+    ]
+  },
+  {
+    "name": "Recipient and replacement owner",
+    "notes": "For the workshop, Theo was going to prepare the slides, but Lina is taking over. Lina will prepare the slides by 2027-11-04 and send the agenda to Theo by 2027-11-03. The registration form is already finished.",
+    "expected": [
+      [
+        "slides",
+        "Lina",
+        "2027-11-04"
+      ],
+      [
+        "agenda",
+        "Lina",
+        "2027-11-03"
+      ]
+    ]
+  },
+  {
+    "name": "Tentative discussion and explicit request",
+    "notes": "Um, we talked about possibly buying a new microphone. No decision there. Could someone update the attendee list by 2027-12-02? I will check the room layout, no deadline yet. The invitations went out yesterday.",
+    "expected": [
+      [
+        "attendee list",
+        null,
+        "2027-12-02"
+      ],
+      [
+        "room layout",
+        null,
+        null
+      ]
+    ]
+  },
+  {
+    "name": "Separate projects in a long handoff",
+    "notes": "Monday handoff. The Maple prototype is ready and the feedback has been filed. For Maple, Rosa will revise the navigation by 2028-01-12. For Birch, Omar will review the cost estimate by 2028-01-14. The team may combine the projects later, but we have not agreed. Please send the meeting minutes to Rosa, no owner assigned.",
+    "expected": [
+      [
+        "navigation",
+        "Rosa",
+        "2028-01-12"
+      ],
+      [
+        "cost estimate",
+        "Omar",
+        "2028-01-14"
+      ],
+      [
+        "meeting minutes",
+        null,
+        null
+      ]
+    ]
   }
 ]

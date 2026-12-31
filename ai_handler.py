@@ -11,6 +11,7 @@ from dotenv import load_dotenv
 from pydantic import BaseModel, ValidationError, field_validator
 
 from date_resolver import resolve_due_date
+from source_context import find_explicit_date
 
 
 class ActionItem(BaseModel):
@@ -124,6 +125,9 @@ def parse_notes(notes: str) -> NoteExtraction:
             phrase = action.due_text
             present = phrase and phrase.casefold() in notes.casefold()
             action.due_date = resolve_due_date(phrase) if present else None
+            if action.due_date is None:
+                action.due_date = find_explicit_date(action.title, notes)
+                action.due_text = action.due_date.isoformat() if action.due_date else None
         return extraction
     except (KeyError, TypeError, ValidationError) as exc:
         raise ExtractionError("The model returned incomplete data. Retry extraction.", code="invalid_output") from exc
