@@ -8,12 +8,15 @@ ROOT = Path(__file__).resolve().parents[1]
 SIZE = (1280, 720)
 FPS = 10
 SCENES = [
-    ("dashboard", "Overview", "See open, completed, overdue and due-today work at a glance.", 16),
-    ("capture-workflow", "Capture notes", "Paste notes or upload a PDF or transcript, then extract with Ollama.", 17),
-    ("review", "Review before saving", "Correct the summary, project, owners and dates. Add missing actions.", 19),
-    ("tracker", "Track actions", "Filter by status, priority or project, edit tasks and export the current view.", 19),
-    ("planner", "Plan the day", "Choose a date to see open tasks due on or before that day.", 15),
-    ("history", "Find past notes", "Search saved notes and filter by project to revisit the original context.", 16),
+    ("getting-started", "Getting started", "Follow the guide from your first note to your daily plan.", 10),
+    ("dashboard", "Overview", "See open, completed, overdue and due-today work at a glance.", 14),
+    ("capture", "Capture notes", "Paste notes or upload a PDF, text transcript or audio recording.", 14),
+    ("review", "Review before saving", "Check source hints, owners and dates. Review possible duplicates.", 16),
+    ("tracker", "Track actions", "Filter by status, priority or project, edit tasks and export the current view.", 14),
+    ("planner", "Plan the day", "Choose a date to see open work due on or before that day.", 12),
+    ("history", "Find past notes", "Search saved notes and revise earlier work from the history.", 12),
+    ("recovery", "Recover and back up", "Restore deleted items or download a workspace backup.", 12),
+    ("performance", "Compare models", "Review measured extraction scores and export evaluation reports.", 15),
 ]
 
 

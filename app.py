@@ -350,4 +350,5 @@ with recovery:
     render_recovery(profile_id)
 
 with performance:
-    render_performance()
+    if performance.open:
+        render_performance()
