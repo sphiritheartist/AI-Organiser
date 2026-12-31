@@ -12,19 +12,28 @@ EXPECTED = {
 }
 
 
-def score_actions(actions, expected):
-    """Match each action to at most one expected topic."""
-    remaining = list(expected)
-    matches = owner_matches = date_matches = 0
-    for action in actions:
+def match_actions(actions, expected):
+    """Match each action to at most one expected topic, in input order."""
+    remaining = list(range(len(expected)))
+    pairs = []
+    for index, action in enumerate(actions):
         title = action.title.casefold()
-        match = next((item for item in remaining if item[0] in title), None)
-        if match is None:
-            continue
-        remaining.remove(match)
-        matches += 1
+        match = next((i for i in remaining if expected[i][0].casefold() in title), None)
+        if match is not None:
+            remaining.remove(match)
+            pairs.append((index, match))
+    return pairs
+
+
+def score_actions(actions, expected):
+    """Score topic, owner and date agreement on one-to-one matches."""
+    pairs = match_actions(actions, expected)
+    owner_matches = date_matches = 0
+    for index, target in pairs:
+        action, match = actions[index], expected[target]
         owner_matches += (action.owner or "").casefold() == (match[1] or "").casefold()
         date_matches += (action.due_date.isoformat() if action.due_date else None) == match[2]
+    matches = len(pairs)
     precision = matches / len(actions) if actions else float(not expected)
     recall = matches / len(expected) if expected else float(not actions)
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0

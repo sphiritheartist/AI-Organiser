@@ -3,7 +3,7 @@ import streamlit as st
 
 import database as db
 
-TABS = ["Dashboard", "Capture notes", "Task tracker", "Daily plan", "Note history", "Recovery"]
+TABS = ["Dashboard", "Capture notes", "Task tracker", "Daily plan", "Note history", "Recovery", "AI performance"]
 
 
 def open_tab(label):

@@ -10,9 +10,27 @@ import database as db
 from ai_handler import ExtractionError
 from sample_preview import load_sample
 from workspace_backup import export_backup
+from ai_handler import NoteExtraction
+from evaluation_service import run_benchmark
 
 
 class CaptureTests(unittest.TestCase):
+    def test_performance_report_can_be_generated_and_viewed(self):
+        original_path = db.DB_PATH
+        with tempfile.TemporaryDirectory() as folder:
+            try:
+                db.DB_PATH = Path(folder) / "test.db"
+                app = self.open_workspace()
+                report = run_benchmark(["local"], ["Ideas and completed work only"],
+                    extractor=lambda notes, model: NoteExtraction(summary="No tasks", project=None, actions=[]))
+                with patch("evaluation_service.REPORT_DIR", Path(folder) / "reports"), \
+                     patch("evaluation_service.run_benchmark", return_value=report):
+                    next(b for b in app.button if b.label == "Run evaluation").click().run()
+                self.assertFalse(app.exception)
+                self.assertTrue((Path(folder) / "reports").exists())
+            finally:
+                db.DB_PATH = original_path
+
     def test_guide_navigation_and_dismissal_persist(self):
         original_path = db.DB_PATH
         with tempfile.TemporaryDirectory() as folder:

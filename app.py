@@ -9,6 +9,7 @@ import database as db
 from dashboard import render_dashboard
 from note_search import search_notes
 from onboarding import TABS, open_tab, render_guide
+from performance_view import render_performance
 from ai_handler import ActionItem, ExtractionError, NoteExtraction, parse_notes
 from audio_reader import transcribe_audio
 from document_reader import read_document
@@ -62,7 +63,7 @@ if notice := st.session_state.pop("recovery_notice", None):
     st.success(notice)
 show_undo(profile_id)
 
-overview, capture, tracker, planner, history, recovery = st.tabs(TABS, key="workspace_tab", on_change="rerun")
+overview, capture, tracker, planner, history, recovery, performance = st.tabs(TABS, key="workspace_tab", on_change="rerun")
 notes = db.list_notes(profile_id)
 if planner.open and notes and not profile["guide_plan_seen"]:
     db.mark_guide_plan_seen(profile_id)
@@ -347,3 +348,6 @@ with history:
 
 with recovery:
     render_recovery(profile_id)
+
+with performance:
+    render_performance()

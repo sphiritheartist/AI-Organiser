@@ -44,12 +44,12 @@ class ExtractionError(Exception):
         self.code = code
 
 
-def parse_notes(notes: str) -> NoteExtraction:
+def parse_notes(notes: str, *, model: str | None = None) -> NoteExtraction:
     """Request and validate structured output from the local Ollama API."""
     if not notes.strip():
         raise ValueError("Please enter some notes.")
     load_dotenv()
-    model = os.getenv("OLLAMA_MODEL", "qwen3:4b")
+    model = model or os.getenv("OLLAMA_MODEL", "qwen3:4b")
     payload = {
         "model": model,
         "stream": False,
