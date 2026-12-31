@@ -12,6 +12,51 @@ from sample_preview import load_sample
 
 
 class CaptureTests(unittest.TestCase):
+    def test_duplicate_requires_explicit_override(self):
+        original_path = db.DB_PATH
+        with tempfile.TemporaryDirectory() as folder:
+            try:
+                db.DB_PATH = Path(folder) / "test.db"
+                app = self.open_workspace()
+                next(b for b in app.button if b.label == "Load example").click().run()
+                next(b for b in app.button if b.label == "Save note and actions").click().run()
+                next(b for b in app.button if b.label == "Load example").click().run()
+                next(b for b in app.button if b.label == "Save note and actions").click().run()
+                self.assertEqual(len(db.list_notes(self.profile_id)), 1)
+                self.assertTrue(any("duplicate" in w.value.lower() for w in app.warning))
+                next(c for c in app.checkbox if c.label == "Allow possible duplicate tasks").check()
+                next(b for b in app.button if b.label == "Save note and actions").click().run()
+                self.assertFalse(app.exception)
+                self.assertEqual(len(db.list_notes(self.profile_id)), 2)
+            finally:
+                db.DB_PATH = original_path
+
+    def test_reextract_revises_existing_note_without_duplicate_tasks(self):
+        original_path = db.DB_PATH
+        with tempfile.TemporaryDirectory() as folder:
+            try:
+                db.DB_PATH = Path(folder) / "test.db"
+                app = self.open_workspace()
+                _, extraction = load_sample("Team meeting")
+                next(b for b in app.button if b.label == "Load example").click().run()
+                next(b for b in app.button if b.label == "Save note and actions").click().run()
+                task = db.list_tasks(self.profile_id)[0]
+                db.update_task(self.profile_id, task["id"], task["title"], task["owner"], task["due_date"], task["priority"], True)
+                next(b for b in app.button if b.label == "Edit note").click().run()
+                next(f for f in app.text_area if f.label == "Original note").set_value("Revised meeting notes")
+                with patch("ai_handler.parse_notes", return_value=extraction):
+                    next(b for b in app.button if b.label == "Extract revised note").click().run()
+                next(c for c in app.checkbox if c.label == "I checked any flagged actions against the note").check()
+                next(b for b in app.button if b.label == "Save note and actions").click().run()
+                self.assertFalse(app.exception)
+                self.assertEqual(len(db.list_notes(self.profile_id)), 1)
+                self.assertEqual(db.list_notes(self.profile_id)[0]["body"], "Revised meeting notes")
+                tasks = db.list_tasks(self.profile_id)
+                self.assertEqual(len(tasks), 2)
+                self.assertTrue(next(t for t in tasks if t["id"] == task["id"])["completed"])
+            finally:
+                db.DB_PATH = original_path
+
     def test_retry_extraction_keeps_original_input(self):
         original_path = db.DB_PATH
         with tempfile.TemporaryDirectory() as folder:
@@ -62,6 +107,7 @@ class CaptureTests(unittest.TestCase):
                 with patch("ai_handler.parse_notes", return_value=extraction) as parse:
                     next(b for b in app.button if b.label == "Extract actions from transcript").click().run()
                 parse.assert_called_once_with("Maya will send the report.")
+                next(c for c in app.checkbox if c.label == "I checked any flagged actions against the note").check()
                 next(b for b in app.button if b.label == "Save note and actions").click().run()
                 note = db.list_notes(self.profile_id)[0]
                 self.assertEqual(note["body"], "Maya will send the report.")
@@ -111,6 +157,7 @@ class CaptureTests(unittest.TestCase):
                     next(b for b in app.button if b.label == "Extract uploaded document").click().run()
                 self.assertFalse(app.exception)
                 parse.assert_called_once_with("Priya will confirm the venue.")
+                next(c for c in app.checkbox if c.label == "I checked any flagged actions against the note").check()
                 next(b for b in app.button if b.label == "Save note and actions").click().run()
                 note = db.list_notes(self.profile_id)[0]
                 self.assertEqual(note["source_name"], "voice.txt")
@@ -128,6 +175,7 @@ class CaptureTests(unittest.TestCase):
                 next(b for b in app.button if b.label == "Add another action").click().run()
                 tasks = [field for field in app.text_input if field.label == "Task"]
                 tasks[-1].set_value("Prepare release notes")
+                next(c for c in app.checkbox if c.label == "I checked any flagged actions against the note").check()
                 next(b for b in app.button if b.label == "Save note and actions").click().run()
                 self.assertFalse(app.exception)
                 self.assertIn("Prepare release notes", [task["title"] for task in db.list_tasks(self.profile_id)])

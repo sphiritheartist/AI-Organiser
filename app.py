@@ -14,11 +14,13 @@ from document_reader import read_document
 from profiles import current_profile, profile_sidebar
 from sample_preview import SAMPLES, load_sample
 from source_context import suggest_excerpt
+from review_checks import action_warnings, duplicate_matches, normalize_title
 from task_tracker import render_tracker
 
 
-def prepare_draft(body, source_name=None):
+def prepare_draft(body, source_name=None, note_id=None):
     st.session_state.pop("draft", None)
+    st.session_state.pop("draft_note_id", None)
     st.session_state.pop("extraction_failure", None)
     if not body.strip():
         st.warning("Enter some notes first.")
@@ -27,11 +29,14 @@ def prepare_draft(body, source_name=None):
     try:
         result = parse_notes(body)
         st.session_state["draft"] = (body, result, uuid4().hex, source_name)
+        if note_id is not None:
+            st.session_state["draft_note_id"] = note_id
+            st.session_state.pop("editing_full_note", None)
         st.session_state.pop("audio_draft", None)
         status.update(label="Draft ready for review", state="complete")
     except ExtractionError as exc:
         status.update(label="Extraction failed", state="error")
-        st.session_state["extraction_failure"] = (body, source_name, str(exc), exc.retryable, exc.code)
+        st.session_state["extraction_failure"] = (body, source_name, str(exc), exc.retryable, exc.code, note_id)
     except ValueError as exc:
         status.update(label="Extraction failed", state="error")
         st.error(str(exc))
@@ -47,6 +52,8 @@ if st.session_state.pop("saved_notice", False):
     st.success("Note and actions saved.")
 if st.session_state.pop("summary_notice", False):
     st.success("Note summary updated.")
+if st.session_state.pop("note_edit_notice", False):
+    st.success("Note updated. Existing tasks were kept.")
 
 overview, capture, tracker, planner, history = st.tabs(
     ["Dashboard", "Capture notes", "Task tracker", "Daily plan", "Note history"]
@@ -65,6 +72,7 @@ with capture:
             st.session_state.pop("extraction_failure", None)
             st.session_state.pop("audio_draft", None)
             sample_body, sample_result = load_sample(sample)
+            st.session_state.pop("draft_note_id", None)
             st.session_state["draft"] = (sample_body, sample_result, uuid4().hex, None)
             st.info("Prepared example loaded for review.")
     input_type = st.radio("Input type", ["Paste text", "PDF or text file", "Audio recording"], horizontal=True)
@@ -128,11 +136,11 @@ with capture:
             st.rerun()
 
     if "extraction_failure" in st.session_state:
-        failed_body, failed_source, message, retryable, code = st.session_state["extraction_failure"]
+        failed_body, failed_source, message, retryable, code, failed_note_id = st.session_state["extraction_failure"]
         st.error(message)
         st.caption(f"Extraction reference · {code}")
         if retryable and st.button("Retry extraction"):
-            prepare_draft(failed_body, failed_source)
+            prepare_draft(failed_body, failed_source, failed_note_id)
             st.rerun()
         if st.button("Dismiss extraction error"):
             del st.session_state["extraction_failure"]
@@ -140,14 +148,21 @@ with capture:
 
     if "draft" in st.session_state:
         original, extracted, key, source_name = st.session_state["draft"]
+        note_id = st.session_state.get("draft_note_id")
         st.subheader("Review extraction")
+        if note_id is not None:
+            st.info("Revising an existing note. Matching task titles keep their completion status. Other saved tasks are kept.")
         if source_name:
             st.caption(f"Source file: {source_name}")
         st.caption("Check the summary, owners and dates. Unclear details can be left blank.")
+        saved_tasks = db.list_tasks(profile_id)
+        note_tasks = {t["id"]: t for t in saved_tasks if t["note_id"] == note_id} if note_id is not None else {}
+        initial_matches = duplicate_matches([a.title for a in extracted.actions], saved_tasks, note_id)
         with st.form(f"review_{key}"):
             summary = st.text_area("Summary", value=extracted.summary)
             project = st.text_input("Project (optional)", value=extracted.project or "")
             edited = []
+            task_links = []
             all_actions = []
             for i, action in enumerate(extracted.actions):
                 st.markdown(f"**Action {i + 1}**")
@@ -157,16 +172,34 @@ with capture:
                     st.text(excerpt)
                 else:
                     st.caption("No matching excerpt found. Check this action against the note.")
+                for warning in action_warnings(action.title, action.owner, original):
+                    st.warning(warning)
+                if initial_matches[i]:
+                    st.warning("Possible duplicate of " + ", ".join(m["title"] for m in initial_matches[i]))
                 title = st.text_input("Task", value=action.title, key=f"{key}_title_{i}")
                 owner = st.text_input("Owner (optional)", value=action.owner or "", key=f"{key}_owner_{i}")
                 due = st.date_input("Due date (optional)", value=action.due_date, key=f"{key}_due_{i}")
                 priority = st.selectbox("Priority", ["low", "medium", "high"],
                                         index=["low", "medium", "high"].index(action.priority),
                                         key=f"{key}_priority_{i}")
+                linked_task = None
+                if note_id is not None:
+                    default_link = next((tid for tid, task in note_tasks.items()
+                                         if normalize_title(task["title"]) == normalize_title(action.title)), None)
+                    choices = [None, *note_tasks]
+                    linked_task = st.selectbox(
+                        "Link to saved task", choices, index=choices.index(default_link),
+                        format_func=lambda tid: "Add as new" if tid is None else
+                        f"{note_tasks[tid]['title']} · #{tid}", key=f"{key}_link_{i}",
+                    )
                 keep = st.checkbox("Include this action", value=True, key=f"{key}_keep_{i}")
                 all_actions.append(ActionItem(title=title, owner=owner or None, due_date=due, priority=priority))
                 if keep:
                     edited.append((title, owner, due, priority))
+                    task_links.append(linked_task)
+            reviewed_flags = st.checkbox("I checked any flagged actions against the note", value=False,
+                                         key=f"{key}_reviewed_flags")
+            allow_duplicates = st.checkbox("Allow possible duplicate tasks", value=False, key=f"{key}_allow_duplicates")
             add = st.form_submit_button("Add another action")
             save = st.form_submit_button("Save note and actions")
         if add:
@@ -176,19 +209,41 @@ with capture:
             )
             st.rerun()
         if save:
+            current_warnings = [f"{title}: {warning}" for title, owner, _, _ in edited
+                                for warning in action_warnings(title, owner, original)]
+            linked_ids = [tid for tid in task_links if tid is not None]
+            matches = duplicate_matches([row[0] for row in edited], saved_tasks, note_id,
+                                        task_links if note_id is not None else None)
             if not summary.strip() or any(not row[0].strip() for row in edited):
                 st.error("Summary and included task titles cannot be blank.")
+            elif len(linked_ids) != len(set(linked_ids)):
+                st.error("Each saved task can only be linked once.")
+            elif any(matches) and not allow_duplicates:
+                st.warning("Possible duplicate tasks found. Remove them or explicitly allow duplicates before saving.")
+            elif current_warnings and not reviewed_flags:
+                for warning in current_warnings:
+                    st.warning(warning)
+                st.info("Check the flagged actions and confirm the review before saving.")
             else:
                 extraction = NoteExtraction(
                     summary=summary.strip(), project=project.strip() or None,
                     actions=[ActionItem(title=t.strip(), owner=o.strip() or None, due_date=d, priority=p)
                              for t, o, d, p in edited],
                 )
-                db.save_note(profile_id, original, extraction, source_name)
+                if note_id is None:
+                    db.save_note(profile_id, original, extraction, source_name)
+                else:
+                    try:
+                        db.revise_note(profile_id, note_id, original, extraction, task_links)
+                    except ValueError as exc:
+                        st.error(str(exc))
+                        st.stop()
+                st.session_state.pop("draft_note_id", None)
                 del st.session_state["draft"]
                 st.session_state["saved_notice"] = True
                 st.rerun()
         if st.button("Discard draft"):
+            st.session_state.pop("draft_note_id", None)
             del st.session_state["draft"]
             st.rerun()
 
@@ -226,6 +281,35 @@ with history:
                 st.caption(f"Source file: {note['source_name']}")
             st.write(note["summary"])
             st.text(note["body"])
+            if st.button("Edit note", key=f"edit_note_{note['id']}"):
+                st.session_state["editing_full_note"] = note["id"]
+                st.rerun()
+            if st.session_state.get("editing_full_note") == note["id"]:
+                with st.form(f"edit_full_{note['id']}"):
+                    body = st.text_area("Original note", value=note["body"], height=200)
+                    revised_summary = st.text_area("Revised summary", value=note["summary"])
+                    revised_project = st.text_input("Revised project", value=note["project"] or "")
+                    save_edit = st.form_submit_button("Save note edits")
+                    extract_edit = st.form_submit_button("Extract revised note")
+                if save_edit:
+                    if not body.strip() or not revised_summary.strip():
+                        st.error("The note and summary cannot be blank.")
+                    else:
+                        db.revise_note(profile_id, note["id"], body, NoteExtraction(
+                            summary=revised_summary.strip(), project=revised_project.strip() or None, actions=[]))
+                        st.session_state.pop("editing_full_note", None)
+                        st.session_state["note_edit_notice"] = True
+                        st.rerun()
+                if extract_edit and body.strip():
+                    prepare_draft(body, note["source_name"], note["id"])
+                    if "draft" in st.session_state:
+                        st.session_state.pop("editing_full_note", None)
+                    st.rerun()
+                elif extract_edit:
+                    st.warning("Enter a note before extracting.")
+                if st.button("Cancel note edit", key=f"cancel_full_{note['id']}"):
+                    st.session_state.pop("editing_full_note", None)
+                    st.rerun()
             if st.button("Edit summary", key=f"edit_summary_{note['id']}"):
                 st.session_state["editing_note"] = note["id"]
                 st.rerun()

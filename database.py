@@ -4,6 +4,8 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
+from review_checks import normalize_title
+
 DB_PATH = Path(__file__).with_name("organiser.db")
 
 
@@ -91,6 +93,39 @@ def save_note(profile_id, body, extraction, source_name=None):
              for a in extraction.actions],
         )
         return note_id
+
+
+def revise_note(profile_id, note_id, body, extraction, task_links=None):
+    """Update a note and merge reviewed actions, preserving existing task progress.
+
+    Unmatched existing tasks remain in the tracker for explicit management.
+    """
+    with connection() as db:
+        updated = db.execute(
+            "UPDATE notes SET body=?, summary=?, project=? WHERE id=? AND profile_id=?",
+            (body, extraction.summary, extraction.project, note_id, profile_id),
+        )
+        if updated.rowcount != 1:
+            raise ValueError("This note no longer exists in the active workspace.")
+        existing = list(db.execute("SELECT id, title FROM tasks WHERE note_id=? ORDER BY id", (note_id,)))
+        if task_links is not None and len(task_links) != len(extraction.actions):
+            raise ValueError("Task links do not match the reviewed actions.")
+        for index, action in enumerate(extraction.actions):
+            if task_links is None:
+                match = next((task for task in existing if normalize_title(task["title"]) == normalize_title(action.title)), None)
+            elif task_links[index] is None:
+                match = None
+            else:
+                match = next((task for task in existing if task["id"] == task_links[index]), None)
+                if match is None:
+                    raise ValueError("A linked task is missing or was selected more than once.")
+            values = (action.title, action.owner, action.due_date.isoformat() if action.due_date else None, action.priority)
+            if match:
+                db.execute("UPDATE tasks SET title=?, owner=?, due_date=?, priority=? WHERE id=?", (*values, match["id"]))
+                existing.remove(match)
+            else:
+                db.execute("INSERT INTO tasks (note_id, title, owner, due_date, priority) VALUES (?, ?, ?, ?, ?)",
+                           (note_id, *values))
 
 
 def list_notes(profile_id):

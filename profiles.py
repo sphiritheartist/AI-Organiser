@@ -41,7 +41,7 @@ def profile_sidebar(profile):
         if profile["role"]:
             st.caption(profile["role"])
         if st.button("Switch workspace"):
-            for key in ("active_profile", "draft", "audio_draft", "extraction_failure", "saved_notice", "summary_notice",
-                        "editing_note", "plan_date"):
+            for key in ("active_profile", "draft", "draft_note_id", "audio_draft", "extraction_failure", "saved_notice",
+                        "summary_notice", "note_edit_notice", "editing_note", "editing_full_note", "plan_date"):
                 st.session_state.pop(key, None)
             st.rerun()
