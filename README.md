@@ -131,6 +131,16 @@ Open a saved note in **Note history** and select **Edit summary** to revise its 
 
 The dashboard highlights overdue and upcoming work. During extraction review, you can correct fields and add missing action items before saving.
 
+The **Next up** dashboard section prioritises overdue tasks, tasks due today and high-priority work. Each entry shows its timing, owner and project.
+
+### Review and revise safely
+
+The review flags actions with little matching text and owners whose names do not appear in the note. Check flagged actions against the original and confirm the review before saving. These checks use text matching and cannot prove that an action or owner is correct.
+
+Possible duplicate titles are flagged within the draft and against the active workspace's saved tasks. Remove the action or select **Allow possible duplicate tasks** to save it deliberately. Similar wording can still be missed, and repeated work may be legitimate.
+
+In **Note history**, choose **Edit note** to change the original text, summary or project. **Save note edits** keeps existing tasks. **Extract revised note** opens a fresh review. Link each action to a saved task to update it while preserving its completion status, or choose **Add as new**. Matching titles are linked by default. Tasks not linked in the review remain in the tracker, where they can be edited or deleted explicitly.
+
 Review also shows a possible source excerpt when words in the action match the note. This is a keyword-based hint, and it may miss context or point to the wrong sentence. Check the original note when deciding whether to include an action. Processing indicators show when a file is being read, audio is being transcribed, or actions are being extracted.
 
 Extract sends notes to the local Ollama service on port 11434. If it cannot be reached, open Ollama and try again. If the model is missing, run the pull command above. The database is stored locally beside the app.
