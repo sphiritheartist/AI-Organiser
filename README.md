@@ -137,6 +137,10 @@ Use **Download workspace backup** in **Recovery** to save a JSON copy of the act
 
 To restore, choose the JSON file in **Recovery** or **Restore a workspace backup** on the welcome screen. Review the counts and enter a new workspace name. Restore creates a separate workspace and leaves existing workspaces unchanged. Backups contain your note text, so store them somewhere private. Files are limited to 20 MB.
 
+### Getting started guide
+
+The dashboard shows a checklist for capturing a note, reviewing and saving it, and opening the daily plan. The guide uses the workspace's saved notes and records when the plan is opened. You can dismiss it at any time and bring it back using **Show getting started guide** in the sidebar. Live extraction requires the local Ollama service and configured model described above.
+
 The dashboard highlights overdue and upcoming work. During extraction review, you can correct fields and add missing action items before saving.
 
 The **Next up** dashboard section prioritises overdue tasks, tasks due today and high-priority work. Each entry shows its timing, owner and project.
