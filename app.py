@@ -8,6 +8,7 @@ import streamlit as st
 import database as db
 from dashboard import render_dashboard
 from note_search import search_notes
+from onboarding import TABS, open_tab, render_guide
 from ai_handler import ActionItem, ExtractionError, NoteExtraction, parse_notes
 from audio_reader import transcribe_audio
 from document_reader import read_document
@@ -51,6 +52,8 @@ st.title("AI Organiser")
 st.caption(f"Welcome, {profile['name']}. Notes → reviewed actions → daily plan")
 if st.session_state.pop("saved_notice", False):
     st.success("Note and actions saved.")
+    if not profile["guide_dismissed"] and not profile["guide_plan_seen"]:
+        st.button("Open daily plan after saving", on_click=open_tab, args=("Daily plan",))
 if st.session_state.pop("summary_notice", False):
     st.success("Note summary updated.")
 if st.session_state.pop("note_edit_notice", False):
@@ -59,12 +62,14 @@ if notice := st.session_state.pop("recovery_notice", None):
     st.success(notice)
 show_undo(profile_id)
 
-overview, capture, tracker, planner, history, recovery = st.tabs(
-    ["Dashboard", "Capture notes", "Task tracker", "Daily plan", "Note history", "Recovery"]
-)
+overview, capture, tracker, planner, history, recovery = st.tabs(TABS, key="workspace_tab", on_change="rerun")
+notes = db.list_notes(profile_id)
+if planner.open and notes and not profile["guide_plan_seen"]:
+    db.mark_guide_plan_seen(profile_id)
 
 with overview:
-    render_dashboard(db.list_tasks(profile_id), db.list_notes(profile_id))
+    render_guide(profile, notes, "draft" in st.session_state)
+    render_dashboard(db.list_tasks(profile_id), notes)
 
 with capture:
     st.subheader("Capture notes")

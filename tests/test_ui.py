@@ -13,6 +13,38 @@ from workspace_backup import export_backup
 
 
 class CaptureTests(unittest.TestCase):
+    def test_guide_navigation_and_dismissal_persist(self):
+        original_path = db.DB_PATH
+        with tempfile.TemporaryDirectory() as folder:
+            try:
+                db.DB_PATH = Path(folder) / "test.db"
+                app = self.open_workspace()
+                next(b for b in app.button if b.label == "Start capturing").click().run()
+                self.assertFalse(app.exception)
+                self.assertEqual(app.session_state["workspace_tab"], "Capture notes")
+                next(b for b in app.button if b.label == "Dismiss guide").click().run()
+                self.assertTrue(db.list_profiles()[0]["guide_dismissed"])
+                next(b for b in app.button if b.label == "Show getting started guide").click().run()
+                self.assertFalse(db.list_profiles()[0]["guide_dismissed"])
+                self.assertEqual(app.session_state["workspace_tab"], "Dashboard")
+            finally:
+                db.DB_PATH = original_path
+
+    def test_guide_marks_plan_seen_after_first_saved_note(self):
+        original_path = db.DB_PATH
+        with tempfile.TemporaryDirectory() as folder:
+            try:
+                db.DB_PATH = Path(folder) / "test.db"
+                app = self.open_workspace()
+                next(b for b in app.button if b.label == "Load example").click().run()
+                next(b for b in app.button if b.label == "Save note and actions").click().run()
+                next(b for b in app.button if b.label == "Open daily plan after saving").click().run()
+                self.assertFalse(app.exception)
+                self.assertEqual(app.session_state["workspace_tab"], "Daily plan")
+                self.assertTrue(db.list_profiles()[0]["guide_plan_seen"])
+            finally:
+                db.DB_PATH = original_path
+
     def test_deleted_note_can_be_undone(self):
         original_path = db.DB_PATH
         with tempfile.TemporaryDirectory() as folder:

@@ -59,6 +59,10 @@ def init_db():
         task_columns = {row["name"] for row in db.execute("PRAGMA table_info(tasks)")}
         if "deleted_at" not in task_columns:
             db.execute("ALTER TABLE tasks ADD COLUMN deleted_at TEXT")
+        profile_columns = {row["name"] for row in db.execute("PRAGMA table_info(profiles)")}
+        for column in ("guide_dismissed", "guide_plan_seen"):
+            if column not in profile_columns:
+                db.execute(f"ALTER TABLE profiles ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0")
         if db.execute("SELECT 1 FROM notes WHERE profile_id IS NULL LIMIT 1").fetchone():
             db.execute("INSERT OR IGNORE INTO profiles (name) VALUES (?)", ("Previous workspace",))
             profile = db.execute("SELECT id FROM profiles WHERE name = ? COLLATE NOCASE",
@@ -83,6 +87,16 @@ def create_profile(name, role=None):
         except sqlite3.IntegrityError as exc:
             raise ValueError("A profile with that name already exists. Choose it from the list.") from exc
         return cursor.lastrowid
+
+
+def set_guide_dismissed(profile_id, dismissed):
+    with connection() as db:
+        db.execute("UPDATE profiles SET guide_dismissed=? WHERE id=?", (int(dismissed), profile_id))
+
+
+def mark_guide_plan_seen(profile_id):
+    with connection() as db:
+        db.execute("UPDATE profiles SET guide_plan_seen=1 WHERE id=?", (profile_id,))
 
 
 def save_note(profile_id, body, extraction, source_name=None):

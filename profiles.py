@@ -44,9 +44,13 @@ def profile_sidebar(profile):
         st.markdown(f"**{profile['name']}**")
         if profile["role"]:
             st.caption(profile["role"])
+        if profile["guide_dismissed"] and st.button("Show getting started guide"):
+            db.set_guide_dismissed(profile["id"], False)
+            st.session_state["workspace_tab"] = "Dashboard"
+            st.rerun()
         if st.button("Switch workspace"):
             for key in ("active_profile", "draft", "draft_note_id", "audio_draft", "extraction_failure", "saved_notice",
                         "summary_notice", "note_edit_notice", "editing_note", "editing_full_note", "plan_date",
-                        "undo_item", "recovery_notice"):
+                        "undo_item", "recovery_notice", "workspace_tab"):
                 st.session_state.pop(key, None)
             st.rerun()
