@@ -53,7 +53,8 @@ class CaptureTests(unittest.TestCase):
             try:
                 db.DB_PATH = Path(folder) / "test.db"
                 app = self.open_workspace()
-                app.file_uploader[1].upload("memo.wav", b"audio", "audio/wav")
+                next(r for r in app.radio if r.label == "Input type").set_value("Audio recording").run()
+                app.file_uploader[0].upload("memo.wav", b"audio", "audio/wav")
                 with patch("audio_reader.transcribe_audio", return_value="Send the report."):
                     next(b for b in app.button if b.label == "Transcribe audio").click().run()
                 next(f for f in app.text_area if f.label == "Transcript").set_value("Maya will send the report.")
@@ -104,6 +105,7 @@ class CaptureTests(unittest.TestCase):
                 db.DB_PATH = Path(folder) / "test.db"
                 app = self.open_workspace()
                 _, extraction = load_sample("Voice transcript")
+                next(r for r in app.radio if r.label == "Input type").set_value("PDF or text file").run()
                 app.file_uploader[0].upload("voice.txt", b"Priya will confirm the venue.", "text/plain")
                 with patch("ai_handler.parse_notes", return_value=extraction) as parse:
                     next(b for b in app.button if b.label == "Extract uploaded document").click().run()

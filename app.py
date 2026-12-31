@@ -13,6 +13,7 @@ from audio_reader import transcribe_audio
 from document_reader import read_document
 from profiles import current_profile, profile_sidebar
 from sample_preview import SAMPLES, load_sample
+from source_context import suggest_excerpt
 from task_tracker import render_tracker
 
 
@@ -22,14 +23,17 @@ def prepare_draft(body, source_name=None):
     if not body.strip():
         st.warning("Enter some notes first.")
         return
+    status = st.status("Extracting summary and actions…", expanded=False)
     try:
-        with st.spinner("Extracting actions…"):
-            result = parse_notes(body)
+        result = parse_notes(body)
         st.session_state["draft"] = (body, result, uuid4().hex, source_name)
         st.session_state.pop("audio_draft", None)
+        status.update(label="Draft ready for review", state="complete")
     except ExtractionError as exc:
+        status.update(label="Extraction failed", state="error")
         st.session_state["extraction_failure"] = (body, source_name, str(exc), exc.retryable, exc.code)
     except ValueError as exc:
+        status.update(label="Extraction failed", state="error")
         st.error(str(exc))
 
 st.set_page_config(page_title="AI Organiser", page_icon="🗂️", layout="wide")
@@ -63,44 +67,50 @@ with capture:
             sample_body, sample_result = load_sample(sample)
             st.session_state["draft"] = (sample_body, sample_result, uuid4().hex, None)
             st.info("Prepared example loaded for review.")
-    with st.form("capture_form"):
-        body = st.text_area("Paste meeting notes or a transcript", height=220)
-        submitted = st.form_submit_button("Extract with AI")
-    if submitted:
-        prepare_draft(body)
-
-    with st.form("document_form"):
-        document = st.file_uploader("Upload a PDF or text transcript", type=["pdf", "txt"])
-        use_ocr = st.checkbox("Read scanned PDF pages with OCR", help="Requires the optional OCR dependencies.")
-        st.caption("PDFs and UTF-8 transcripts, up to 20 MB. OCR runs locally on image-only pages.")
-        upload = st.form_submit_button("Extract uploaded document")
-    if upload:
-        if document is None:
-            st.warning("Choose a PDF or text file first.")
-        else:
-            try:
-                with st.spinner("Reading document…"):
-                    text = read_document(document.name, document.getvalue(), use_ocr=use_ocr)
-            except ValueError as exc:
-                st.error(str(exc))
+    input_type = st.radio("Input type", ["Paste text", "PDF or text file", "Audio recording"], horizontal=True)
+    if input_type == "Paste text":
+        with st.form("capture_form"):
+            body = st.text_area("Paste meeting notes or a transcript", height=220)
+            submitted = st.form_submit_button("Extract with AI")
+        if submitted:
+            prepare_draft(body)
+    if input_type == "PDF or text file":
+        with st.form("document_form"):
+            document = st.file_uploader("Upload a PDF or text transcript", type=["pdf", "txt"])
+            use_ocr = st.checkbox("Read scanned PDF pages with OCR", help="Requires the optional OCR dependencies.")
+            st.caption("PDFs and UTF-8 transcripts, up to 20 MB. OCR runs locally on image-only pages.")
+            upload = st.form_submit_button("Extract uploaded document")
+        if upload:
+            if document is None:
+                st.warning("Choose a PDF or text file first.")
             else:
-                prepare_draft(text, document.name)
-
-    with st.form("audio_form"):
-        audio = st.file_uploader("Upload an audio recording", type=["wav", "mp3", "m4a", "ogg", "flac"])
-        label_speakers = st.checkbox("Label different speakers", help="Requires the optional speaker models.")
-        st.caption("Local transcription supports recordings up to 20 MB and 30 minutes. The first use downloads the speech model.")
-        transcribe = st.form_submit_button("Transcribe audio")
-    if transcribe:
-        if audio is None:
-            st.warning("Choose an audio recording first.")
-        else:
-            try:
-                with st.spinner("Transcribing audio locally…"):
+                try:
+                    status = st.status("Reading document…", expanded=False)
+                    text = read_document(document.name, document.getvalue(), use_ocr=use_ocr)
+                    status.update(label="Document read", state="complete")
+                except ValueError as exc:
+                    status.update(label="Document could not be read", state="error")
+                    st.error(str(exc))
+                else:
+                    prepare_draft(text, document.name)
+    if input_type == "Audio recording":
+        with st.form("audio_form"):
+            audio = st.file_uploader("Upload an audio recording", type=["wav", "mp3", "m4a", "ogg", "flac"])
+            label_speakers = st.checkbox("Label different speakers", help="Requires the optional speaker models.")
+            st.caption("Local transcription supports recordings up to 20 MB and 30 minutes. The first use downloads the speech model.")
+            transcribe = st.form_submit_button("Transcribe audio")
+        if transcribe:
+            if audio is None:
+                st.warning("Choose an audio recording first.")
+            else:
+                try:
+                    status = st.status("Transcribing audio locally…", expanded=False)
                     transcript = transcribe_audio(audio.name, audio.getvalue(), label_speakers=label_speakers)
-                st.session_state["audio_draft"] = (transcript, audio.name, uuid4().hex)
-            except ValueError as exc:
-                st.error(str(exc))
+                    st.session_state["audio_draft"] = (transcript, audio.name, uuid4().hex)
+                    status.update(label="Transcript ready for review", state="complete")
+                except ValueError as exc:
+                    status.update(label="Transcription failed", state="error")
+                    st.error(str(exc))
     if "audio_draft" in st.session_state:
         transcript, audio_name, audio_key = st.session_state["audio_draft"]
         st.subheader("Review transcript")
@@ -141,6 +151,12 @@ with capture:
             all_actions = []
             for i, action in enumerate(extracted.actions):
                 st.markdown(f"**Action {i + 1}**")
+                excerpt = suggest_excerpt(action.title, original)
+                if excerpt:
+                    st.caption("Possible source excerpt — verify against the note")
+                    st.text(excerpt)
+                else:
+                    st.caption("No matching excerpt found. Check this action against the note.")
                 title = st.text_input("Task", value=action.title, key=f"{key}_title_{i}")
                 owner = st.text_input("Owner (optional)", value=action.owner or "", key=f"{key}_owner_{i}")
                 due = st.date_input("Due date (optional)", value=action.due_date, key=f"{key}_due_{i}")
