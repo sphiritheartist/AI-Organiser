@@ -88,6 +88,7 @@ with capture:
 
     with st.form("audio_form"):
         audio = st.file_uploader("Upload an audio recording", type=["wav", "mp3", "m4a", "ogg", "flac"])
+        label_speakers = st.checkbox("Label different speakers", help="Requires the optional speaker models.")
         st.caption("Local transcription supports recordings up to 20 MB and 30 minutes. The first use downloads the speech model.")
         transcribe = st.form_submit_button("Transcribe audio")
     if transcribe:
@@ -96,7 +97,7 @@ with capture:
         else:
             try:
                 with st.spinner("Transcribing audio locally…"):
-                    transcript = transcribe_audio(audio.name, audio.getvalue())
+                    transcript = transcribe_audio(audio.name, audio.getvalue(), label_speakers=label_speakers)
                 st.session_state["audio_draft"] = (transcript, audio.name, uuid4().hex)
             except ValueError as exc:
                 st.error(str(exc))

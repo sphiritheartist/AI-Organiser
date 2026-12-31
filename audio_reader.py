@@ -17,20 +17,28 @@ def get_model():
     return WhisperModel("base", device="cpu", compute_type="int8")
 
 
-def transcribe_audio(filename: str, content: bytes) -> str:
+def transcribe_audio(filename: str, content: bytes, label_speakers: bool = False) -> str:
     if Path(filename).suffix.lower() not in AUDIO_EXTENSIONS:
         raise ValueError("Choose a WAV, MP3, M4A, OGG or FLAC recording.")
     if not content or len(content) > MAX_FILE_BYTES:
         raise ValueError("Choose a non-empty recording of 20 MB or less.")
     try:
+        speakers = None
+        if label_speakers:
+            from speaker_reader import diarize_audio
+            speakers = diarize_audio(content)
         model = get_model()
-        segments, _ = model.transcribe(BytesIO(content), vad_filter=True)
+        segments, _ = model.transcribe(BytesIO(content), vad_filter=True, word_timestamps=label_speakers)
         parts = []
         for segment in segments:
             if segment.end > 1800:
                 raise ValueError("Split recordings longer than 30 minutes into smaller files.")
-            parts.append(segment.text.strip())
-        transcript = " ".join(parts).strip()
+            parts.append(segment)
+        if speakers is not None:
+            from speaker_reader import label_words
+            transcript = label_words(parts, speakers)
+        else:
+            transcript = " ".join(segment.text.strip() for segment in parts).strip()
     except ValueError:
         raise
     except Exception as exc:
